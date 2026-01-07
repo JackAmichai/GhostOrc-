@@ -37,8 +37,19 @@ object NodeScanner {
 
         for (i in 0 until node.childCount) {
             val child = node.getChild(i)
+            if (child == null) continue
             val result = findNodeRecursive(child, hints, checkEditable, checkClickable, depth + 1, maxDepth)
-            if (result != null) return result
+            if (result != null) {
+                // If we found a result deep in the tree, we must return it.
+                // However, we must recycle the current 'child' (intermediate node)
+                // UNLESS 'child' IS the result itself.
+                if (result != child) {
+                    child.recycle()
+                }
+                return result
+            }
+            // Child didn't lead to a match, so we recycle it to prevent memory leaks.
+            child.recycle()
         }
         return null
     }
@@ -65,7 +76,11 @@ object NodeScanner {
             list.add(node.text.toString())
         }
         for (i in 0 until node.childCount) {
-            collectText(node.getChild(i), list)
+            val child = node.getChild(i)
+            if (child != null) {
+                collectText(child, list)
+                child.recycle()
+            }
         }
     }
 }
