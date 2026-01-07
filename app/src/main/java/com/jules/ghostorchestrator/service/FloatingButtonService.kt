@@ -1,23 +1,84 @@
 package com.jules.ghostorchestrator.service
 
 import android.app.Service
+import android.content.Context
 import android.content.Intent
+import android.graphics.Color
+import android.graphics.PixelFormat
+import android.os.Build
 import android.os.IBinder
 import android.provider.Settings
+import android.view.Gravity
+import android.view.View
+import android.view.WindowManager
+import android.widget.Button
 import android.widget.Toast
-import com.jules.ghostorchestrator.service.GhostAutomationService
-import com.jules.ghostorchestrator.service.GhostTestExecutor
+import timber.log.Timber
 
 class FloatingButtonService : Service() {
+
+    private var windowManager: WindowManager? = null
+    private var floatingButton: View? = null
 
     override fun onBind(intent: Intent): IBinder? {
         return null
     }
 
-    // Assumption: The Floating Button UI setup (WindowManager, etc.) would be here or called here.
-    // For this task, we focus on the triggerGhostTest logic as requested.
+    override fun onCreate() {
+        super.onCreate()
+        windowManager = getSystemService(Context.WINDOW_SERVICE) as WindowManager
 
-    fun onFloatingButtonClick() {
+        // Create the button
+        floatingButton = Button(this).apply {
+            text = "👻"
+            textSize = 24f
+            contentDescription = "Trigger Ghost Test"
+            setBackgroundColor(Color.parseColor("#6200EE")) // Deep Purple
+            setTextColor(Color.WHITE)
+            setOnClickListener { onFloatingButtonClick() }
+        }
+
+        // Define layout parameters
+        val layoutType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+        } else {
+            @Suppress("DEPRECATION")
+            WindowManager.LayoutParams.TYPE_PHONE
+        }
+
+        val params = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            layoutType,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+            PixelFormat.TRANSLUCENT
+        ).apply {
+            gravity = Gravity.TOP or Gravity.START
+            x = 50
+            y = 200
+        }
+
+        try {
+            windowManager?.addView(floatingButton, params)
+        } catch (e: Exception) {
+            Timber.e(e, "Failed to add floating button")
+            Toast.makeText(this, "⚠️ Overlay permission required!", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        if (floatingButton != null) {
+            try {
+                windowManager?.removeView(floatingButton)
+            } catch (e: Exception) {
+                Timber.e(e, "Failed to remove floating button")
+            }
+            floatingButton = null
+        }
+    }
+
+    private fun onFloatingButtonClick() {
         triggerGhostTest()
     }
 
