@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">GhostOrchestrator</string>
+    <string name="accessibility_service_description">
+        GhostOrchestrator needs this permission to automate AI apps on your behalf.
+        It will open apps, type messages, and read responses to coordinate multiple AI assistants.
+    </string>
+</resources>
