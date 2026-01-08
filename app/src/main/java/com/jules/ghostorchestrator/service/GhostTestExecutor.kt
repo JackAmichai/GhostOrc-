@@ -16,7 +16,8 @@ import timber.log.Timber
 class GhostTestExecutor(
     private val context: Context,
     private val accessibilityService: GhostAutomationService,
-    private val onResult: ((String) -> Unit)? = null
+    private val onResult: ((String) -> Unit)? = null,
+    private val onComplete: (() -> Unit)? = null
 ) {
 
     fun executeGhostTest() {
@@ -114,6 +115,10 @@ class GhostTestExecutor(
                 Timber.e(e, "Ghost Test Failed")
                 withContext(Dispatchers.Main) {
                     Toast.makeText(context, "CRASH: ${e.message}", Toast.LENGTH_LONG).show()
+                }
+            } finally {
+                withContext(Dispatchers.Main) {
+                    onComplete?.invoke()
                 }
             }
         }
