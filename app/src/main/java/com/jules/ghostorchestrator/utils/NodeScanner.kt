@@ -25,15 +25,26 @@ object NodeScanner {
         if (node == null || depth > maxDepth) return null
 
         // Check current node
-        val text = node.text?.toString() ?: ""
-        val contentDesc = node.contentDescription?.toString() ?: ""
-        val matchesHint = hints.any { text.contains(it, ignoreCase = true) || contentDesc.contains(it, ignoreCase = true) }
+        var isCandidate = true
+        if (checkEditable && !node.isEditable) isCandidate = false
+        if (checkClickable && !node.isClickable) isCandidate = false
 
-        var matches = matchesHint
-        if (checkEditable && !node.isEditable) matches = false
-        if (checkClickable && !node.isClickable) matches = false
+        if (isCandidate) {
+            val text = node.text
+            val contentDesc = node.contentDescription
 
-        if (matches) return node
+            // Optimization: Avoid toString() allocation and skip if empty
+            val matchesHint = if (text.isNullOrEmpty() && contentDesc.isNullOrEmpty()) {
+                false
+            } else {
+                hints.any { hint ->
+                    (text != null && text.contains(hint, ignoreCase = true)) ||
+                    (contentDesc != null && contentDesc.contains(hint, ignoreCase = true))
+                }
+            }
+
+            if (matchesHint) return node
+        }
 
         for (i in 0 until node.childCount) {
             val child = node.getChild(i)
