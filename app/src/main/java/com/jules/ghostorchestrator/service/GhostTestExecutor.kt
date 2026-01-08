@@ -51,8 +51,8 @@ class GhostTestExecutor(
 
                 if (inputNode == null) {
                     showToast("❌ Input field not found. Layout might have changed.")
-                    // Debug: print tree to logcat to see what's wrong
-                    NodeScanner.printTree(rootNode)
+                    // SENTINEL: Removed debug tree printing to prevent logging sensitive screen content
+                    // NodeScanner.printTree(rootNode)
                     return@launch
                 }
 
@@ -100,7 +100,11 @@ class GhostTestExecutor(
 
                 // Step 7: Report Success
                 withContext(Dispatchers.Main) {
-                    Timber.i("👻 TEST SUCCESS! Scraped Text: $lastResponse")
+                    // SENTINEL: Redacted sensitive content from logs. Only logging length/hash for debugging.
+                    val logContent = if (lastResponse != null) "Length: ${lastResponse.length}" else "None"
+                    Timber.i("👻 TEST SUCCESS! Scraped Text: $logContent")
+
+                    // Toast still shows content to user (local UI)
                     Toast.makeText(context, "RESULT: $lastResponse", Toast.LENGTH_LONG).show()
                     onResult?.invoke(lastResponse ?: "No response found")
                 }
