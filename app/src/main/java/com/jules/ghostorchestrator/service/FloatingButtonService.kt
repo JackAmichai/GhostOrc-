@@ -96,7 +96,20 @@ class FloatingButtonService : Service() {
         }
 
         // Execute the test
-        val executor = GhostTestExecutor(this, service)
+        val button = floatingButton as? Button
+        button?.apply {
+            text = "⏳"
+            contentDescription = "Test running"
+            isEnabled = false
+        }
+
+        val executor = GhostTestExecutor(this, service, onComplete = {
+            button?.apply {
+                text = "👻"
+                contentDescription = "Trigger Ghost Test"
+                isEnabled = true
+            }
+        })
         executor.executeGhostTest()
     }
 }
