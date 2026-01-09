@@ -24,16 +24,23 @@ object NodeScanner {
     ): AccessibilityNodeInfo? {
         if (node == null || depth > maxDepth) return null
 
-        // Check current node
-        val text = node.text?.toString() ?: ""
-        val contentDesc = node.contentDescription?.toString() ?: ""
-        val matchesHint = hints.any { text.contains(it, ignoreCase = true) || contentDesc.contains(it, ignoreCase = true) }
+        // Check structural requirements first (fail fast)
+        // If we need an editable node, and this node isn't editable, we can skip text checking.
+        val structuralMatch = (!checkEditable || node.isEditable) && (!checkClickable || node.isClickable)
 
-        var matches = matchesHint
-        if (checkEditable && !node.isEditable) matches = false
-        if (checkClickable && !node.isClickable) matches = false
+        if (structuralMatch) {
+            val text = node.text
+            val contentDesc = node.contentDescription
 
-        if (matches) return node
+            // Check hints. Avoid calling toString() to prevent String allocation.
+            // Using CharSequence.contains() is more efficient.
+            val matchesHint = hints.any { hint ->
+                (text != null && text.contains(hint, ignoreCase = true)) ||
+                (contentDesc != null && contentDesc.contains(hint, ignoreCase = true))
+            }
+
+            if (matchesHint) return node
+        }
 
         for (i in 0 until node.childCount) {
             val child = node.getChild(i)
