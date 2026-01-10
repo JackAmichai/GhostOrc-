@@ -15,6 +15,9 @@ import android.widget.Button
 import android.widget.Toast
 import timber.log.Timber
 
+/**
+ * Service that manages the floating overlay button for triggering the Ghost Test.
+ */
 class FloatingButtonService : Service() {
 
     private var windowManager: WindowManager? = null

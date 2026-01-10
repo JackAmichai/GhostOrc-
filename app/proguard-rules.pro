@@ -1,0 +1,2 @@
+-keep class com.jules.ghostorchestrator.** { *; }
+-keep class kotlin.Metadata { *; }
