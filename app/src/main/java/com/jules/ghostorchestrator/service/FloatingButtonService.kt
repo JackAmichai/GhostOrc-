@@ -9,11 +9,14 @@ import android.os.Build
 import android.os.IBinder
 import android.provider.Settings
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import android.view.WindowManager
 import android.widget.Button
 import android.widget.Toast
 import timber.log.Timber
+import kotlin.math.abs
 
 class FloatingButtonService : Service() {
 
@@ -27,6 +30,7 @@ class FloatingButtonService : Service() {
     override fun onCreate() {
         super.onCreate()
         windowManager = getSystemService(Context.WINDOW_SERVICE) as WindowManager
+        val touchSlop = ViewConfiguration.get(this).scaledTouchSlop
 
         // Create the button
         floatingButton = Button(this).apply {
@@ -57,6 +61,41 @@ class FloatingButtonService : Service() {
             x = 50
             y = 200
         }
+
+        // Add drag support
+        floatingButton?.setOnTouchListener(object : View.OnTouchListener {
+            private var initialX = 0
+            private var initialY = 0
+            private var initialTouchX = 0f
+            private var initialTouchY = 0f
+
+            override fun onTouch(v: View, event: MotionEvent): Boolean {
+                when (event.action) {
+                    MotionEvent.ACTION_DOWN -> {
+                        initialX = params.x
+                        initialY = params.y
+                        initialTouchX = event.rawX
+                        initialTouchY = event.rawY
+                        return true
+                    }
+                    MotionEvent.ACTION_MOVE -> {
+                        params.x = initialX + (event.rawX - initialTouchX).toInt()
+                        params.y = initialY + (event.rawY - initialTouchY).toInt()
+                        windowManager?.updateViewLayout(floatingButton, params)
+                        return true
+                    }
+                    MotionEvent.ACTION_UP -> {
+                        val dx = event.rawX - initialTouchX
+                        val dy = event.rawY - initialTouchY
+                        if (abs(dx) < touchSlop && abs(dy) < touchSlop) {
+                            v.performClick()
+                        }
+                        return true
+                    }
+                }
+                return false
+            }
+        })
 
         try {
             windowManager?.addView(floatingButton, params)
