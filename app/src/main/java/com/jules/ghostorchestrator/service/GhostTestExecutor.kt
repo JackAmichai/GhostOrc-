@@ -51,8 +51,8 @@ class GhostTestExecutor(
 
                 if (inputNode == null) {
                     showToast("❌ Input field not found. Layout might have changed.")
-                    // Debug: print tree to logcat to see what's wrong
-                    NodeScanner.printTree(rootNode)
+                    // Debug: log structure only, avoid sensitive text
+                    Timber.w("Input field not found in root node: ${rootNode.packageName}")
                     return@launch
                 }
 
@@ -100,7 +100,11 @@ class GhostTestExecutor(
 
                 // Step 7: Report Success
                 withContext(Dispatchers.Main) {
-                    Timber.i("👻 TEST SUCCESS! Scraped Text: $lastResponse")
+                    // Redact sensitive text in logs, only show metadata
+                    val responseLength = lastResponse?.length ?: 0
+                    val responseHash = lastResponse?.hashCode() ?: 0
+                    Timber.i("👻 TEST SUCCESS! Scraped Text Length: $responseLength, Hash: $responseHash")
+
                     Toast.makeText(context, "RESULT: $lastResponse", Toast.LENGTH_LONG).show()
                     onResult?.invoke(lastResponse ?: "No response found")
                 }
