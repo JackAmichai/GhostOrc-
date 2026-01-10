@@ -11,6 +11,29 @@ object NodeScanner {
         checkClickable: Boolean = false,
         maxDepth: Int = 100
     ): AccessibilityNodeInfo? {
+        // Optimization: Use findAccessibilityNodeInfosByText to avoid heavy recursion/IPC
+        // This is significantly faster as it offloads the search to the system/remote process.
+        for (hint in hints) {
+            val matches = root.findAccessibilityNodeInfosByText(hint)
+            if (!matches.isNullOrEmpty()) {
+                for (node in matches) {
+                    var isMatch = true
+                    if (checkEditable && !node.isEditable) isMatch = false
+                    if (checkClickable && !node.isClickable) isMatch = false
+
+                    if (isMatch) {
+                        // Recycle all other nodes in the list that we are NOT returning
+                        matches.forEach { if (it !== node) it.recycle() }
+                        return node
+                    }
+                }
+                // If no node in the list matched our criteria, recycle all of them
+                matches.forEach { it.recycle() }
+            }
+        }
+
+        // Fallback: If API search didn't find it (e.g. text is in contentDescription but API only checks text),
+        // try manual recursive traversal.
         return findNodeRecursive(root, hints, checkEditable, checkClickable, 0, maxDepth)
     }
 
