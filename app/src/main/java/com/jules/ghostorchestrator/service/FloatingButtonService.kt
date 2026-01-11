@@ -69,6 +69,10 @@ class FloatingButtonService : Service() {
             stateListAnimator = null // Remove default button shadow logic to let elevation work
             // End Palette UX Improvements
 
+            // SENTINEL: Tapjacking protection
+            // Discard touches when the view is obscured by another window to prevent overlay attacks
+            filterTouchesWhenObscured = true
+
             setTextColor(Color.WHITE)
             setOnClickListener { onFloatingButtonClick() }
         }
