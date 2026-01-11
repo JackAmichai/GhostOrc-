@@ -15,6 +15,9 @@ import android.view.ViewConfiguration
 import android.view.WindowManager
 import android.widget.Button
 import android.widget.Toast
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.RippleDrawable
+import android.content.res.ColorStateList
 import timber.log.Timber
 import kotlin.math.abs
 
@@ -40,7 +43,32 @@ class FloatingButtonService : Service() {
             text = "👻"
             textSize = 24f
             contentDescription = "Trigger Ghost Test"
-            setBackgroundColor(Color.parseColor("#6200EE")) // Deep Purple
+            // Start Palette UX Improvements
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                tooltipText = "Trigger Ghost Test" // Helper text on long press/hover
+            }
+
+            // Note: Size is controlled by WindowManager.LayoutParams below.
+
+            val baseColor = Color.parseColor("#6200EE") // Deep Purple
+            val rippleColor = Color.parseColor("#BB86FC") // Lighter Purple
+
+            val backgroundDrawable = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(baseColor)
+            }
+
+            // Add ripple effect for touch feedback
+            background = RippleDrawable(
+                ColorStateList.valueOf(rippleColor),
+                backgroundDrawable,
+                null
+            )
+
+            elevation = 12f // Visual depth
+            stateListAnimator = null // Remove default button shadow logic to let elevation work
+            // End Palette UX Improvements
+
             setTextColor(Color.WHITE)
             setOnClickListener { onFloatingButtonClick() }
         }
@@ -53,9 +81,12 @@ class FloatingButtonService : Service() {
             WindowManager.LayoutParams.TYPE_PHONE
         }
 
+        // Palette: Use fixed size for Circular FAB
+        val size = (56 * resources.displayMetrics.density).toInt()
+
         val params = WindowManager.LayoutParams(
-            WindowManager.LayoutParams.WRAP_CONTENT,
-            WindowManager.LayoutParams.WRAP_CONTENT,
+            size, // Width
+            size, // Height
             layoutType,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
             PixelFormat.TRANSLUCENT
