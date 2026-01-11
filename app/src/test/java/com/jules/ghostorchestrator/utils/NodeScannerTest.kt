@@ -78,4 +78,31 @@ class NodeScannerTest {
         // Verify child2 was NOT recycled because it is the target
         verify(child2, never()).recycle()
     }
+
+    @Test
+    fun scrapeAllText_shouldFilterShortText() {
+        // Arrange
+        val root = mock(AccessibilityNodeInfo::class.java)
+        val child1 = mock(AccessibilityNodeInfo::class.java)
+        val child2 = mock(AccessibilityNodeInfo::class.java)
+
+        `when`(root.childCount).thenReturn(2)
+        `when`(root.getChild(0)).thenReturn(child1)
+        `when`(root.getChild(1)).thenReturn(child2)
+
+        // Mock text
+        `when`(child1.text).thenReturn("Short") // Length 5
+        `when`(child2.text).thenReturn("Long enough text") // Length 16
+
+        // Act
+        val result = NodeScanner.scrapeAllText(root, minLength = 10)
+
+        // Assert
+        assertEquals(1, result.size)
+        assertEquals("Long enough text", result[0])
+
+        // Verify children were recycled
+        verify(child1).recycle()
+        verify(child2).recycle()
+    }
 }
