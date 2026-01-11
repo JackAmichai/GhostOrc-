@@ -78,13 +78,13 @@ object NodeScanner {
     }
 
     fun printTree(root: AccessibilityNodeInfo?) {
-        Timber.d("Printing tree for $root")
-        // Basic implementation for logging
+        // SENTINEL: Redacted logging of node content to prevent PII leakage
         if (root == null) {
             Timber.d("Root is null")
             return
         }
-        // In a real app we'd recurse and log structure
+        Timber.d("Printing tree for Node Info: class=${root.className}")
+        // In a real app we'd recurse and log structure (without PII)
     }
 
     fun scrapeAllText(root: AccessibilityNodeInfo?): List<String> {

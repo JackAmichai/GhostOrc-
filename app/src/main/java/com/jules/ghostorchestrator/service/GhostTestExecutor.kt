@@ -52,7 +52,8 @@ class GhostTestExecutor(
                 if (inputNode == null) {
                     showToast("❌ Input field not found. Layout might have changed.")
                     // Debug: print tree to logcat to see what's wrong
-                    NodeScanner.printTree(rootNode)
+                    // SENTINEL: Commented out to prevent PII leakage in logs
+                    // NodeScanner.printTree(rootNode)
                     return@launch
                 }
 
@@ -100,7 +101,8 @@ class GhostTestExecutor(
 
                 // Step 7: Report Success
                 withContext(Dispatchers.Main) {
-                    Timber.i("👻 TEST SUCCESS! Scraped Text: $lastResponse")
+                    // SENTINEL: Redacted sensitive content from logs
+                    Timber.i("👻 TEST SUCCESS! Scraped Text Length: ${lastResponse?.length ?: 0}")
                     Toast.makeText(context, "RESULT: $lastResponse", Toast.LENGTH_LONG).show()
                     onResult?.invoke(lastResponse ?: "No response found")
                 }
