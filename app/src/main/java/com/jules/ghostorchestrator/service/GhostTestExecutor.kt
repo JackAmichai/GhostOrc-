@@ -16,13 +16,15 @@ import timber.log.Timber
 class GhostTestExecutor(
     private val context: Context,
     private val accessibilityService: GhostAutomationService,
-    private val onResult: ((String) -> Unit)? = null
+    private val onResult: ((String) -> Unit)? = null,
+    private val onComplete: (() -> Unit)? = null
 ) {
 
     fun executeGhostTest() {
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                // Step 1: Launch ChatGPT
+                try {
+                    // Step 1: Launch ChatGPT
                 val launchIntent = context.packageManager.getLaunchIntentForPackage("com.openai.chatgpt")
                 if (launchIntent == null) {
                     showToast("❌ ChatGPT app not found")
@@ -112,10 +114,15 @@ class GhostTestExecutor(
                 // Step 8: cleanup
                 AutomationActions.pressHome(accessibilityService)
 
-            } catch (e: Exception) {
-                Timber.e(e, "Ghost Test Failed")
+                } catch (e: Exception) {
+                    Timber.e(e, "Ghost Test Failed")
+                    withContext(Dispatchers.Main) {
+                        Toast.makeText(context, "CRASH: ${e.message}", Toast.LENGTH_LONG).show()
+                    }
+                }
+            } finally {
                 withContext(Dispatchers.Main) {
-                    Toast.makeText(context, "CRASH: ${e.message}", Toast.LENGTH_LONG).show()
+                    onComplete?.invoke()
                 }
             }
         }

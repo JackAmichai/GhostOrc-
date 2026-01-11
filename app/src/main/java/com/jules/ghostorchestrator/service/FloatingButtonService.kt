@@ -152,6 +152,12 @@ class FloatingButtonService : Service() {
     }
 
     private fun onFloatingButtonClick() {
+        // UX: Show loading state
+        floatingButton?.apply {
+            text = "⏳"
+            isEnabled = false
+            alpha = 0.7f
+        }
         triggerGhostTest()
     }
 
@@ -161,6 +167,13 @@ class FloatingButtonService : Service() {
         if (service == null) {
             Toast.makeText(this, "⚠️ Enable Accessibility Service in Settings first!", Toast.LENGTH_LONG).show()
 
+            // Reset button state immediately since we aren't starting
+            floatingButton?.apply {
+                text = "👻"
+                isEnabled = true
+                alpha = 1.0f
+            }
+
             // Open Accessibility Settings directly for the user
             val intent = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -168,8 +181,19 @@ class FloatingButtonService : Service() {
             return
         }
 
-        // Execute the test
-        val executor = GhostTestExecutor(this, service)
+        // Execute the test with completion callback to reset UI
+        val executor = GhostTestExecutor(
+            context = this,
+            accessibilityService = service,
+            onResult = null,
+            onComplete = {
+                floatingButton?.apply {
+                    text = "👻"
+                    isEnabled = true
+                    alpha = 1.0f
+                }
+            }
+        )
         executor.executeGhostTest()
     }
 }
