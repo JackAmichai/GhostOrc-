@@ -123,6 +123,21 @@ class FloatingButtonService : Service() {
                         val dy = event.rawY - initialTouchY
                         if (abs(dx) < touchSlop && abs(dy) < touchSlop) {
                             v.performClick()
+                        } else {
+                            // Palette UX: Snap to edge
+                            val screenWidth = resources.displayMetrics.widthPixels
+                            val buttonWidth = v.width
+                            val halfScreen = screenWidth / 2
+
+                            // Determine target X (0 is left, screenWidth-width is right)
+                            val targetX = if (params.x + buttonWidth / 2 < halfScreen) {
+                                0 // Snap to left
+                            } else {
+                                screenWidth - buttonWidth // Snap to right
+                            }
+
+                            params.x = targetX
+                            windowManager?.updateViewLayout(floatingButton, params)
                         }
                         return true
                     }
