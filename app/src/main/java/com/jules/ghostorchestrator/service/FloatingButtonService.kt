@@ -110,6 +110,8 @@ class FloatingButtonService : Service() {
                         initialY = params.y
                         initialTouchX = event.rawX
                         initialTouchY = event.rawY
+                        // Palette: Squeeze animation
+                        v.animate().scaleX(0.9f).scaleY(0.9f).setDuration(100).start()
                         return true
                     }
                     MotionEvent.ACTION_MOVE -> {
@@ -119,11 +121,19 @@ class FloatingButtonService : Service() {
                         return true
                     }
                     MotionEvent.ACTION_UP -> {
+                        // Palette: Release animation
+                        v.animate().scaleX(1f).scaleY(1f).setDuration(100).start()
+
                         val dx = event.rawX - initialTouchX
                         val dy = event.rawY - initialTouchY
                         if (abs(dx) < touchSlop && abs(dy) < touchSlop) {
                             v.performClick()
                         }
+                        return true
+                    }
+                    MotionEvent.ACTION_CANCEL -> {
+                        // Palette: Release animation on cancel
+                        v.animate().scaleX(1f).scaleY(1f).setDuration(100).start()
                         return true
                     }
                 }
