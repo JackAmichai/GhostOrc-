@@ -71,6 +71,10 @@ class FloatingButtonService : Service() {
 
             setTextColor(Color.WHITE)
             setOnClickListener { onFloatingButtonClick() }
+
+            // SENTINEL: Security Hardening - Prevent tapjacking attacks
+            // This ensures the button ignores touches when another window is obscuring it.
+            filterTouchesWhenObscured = true
         }
 
         // Define layout parameters
