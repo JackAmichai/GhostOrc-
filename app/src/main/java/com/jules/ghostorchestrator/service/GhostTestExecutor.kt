@@ -2,6 +2,7 @@ package com.jules.ghostorchestrator.service
 
 import android.content.Context
 import android.content.Intent
+import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.Toast
 import com.jules.ghostorchestrator.registry.AIAppRegistry
 import com.jules.ghostorchestrator.utils.AutomationActions
@@ -33,29 +34,23 @@ class GhostTestExecutor(
                 launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 context.startActivity(launchIntent)
 
-                // Step 2: Wait for Launch
-                delay(AIAppRegistry.CHATGPT.launchDelayMs)
-
-                // Step 3: Get Root Node & Find Input
-                val rootNode = accessibilityService.rootInActiveWindow
-                if (rootNode == null) {
-                    showToast("❌ Could not read screen content (Root is null)")
-                    return@launch
+                // Step 2: Wait for Launch & Find Input
+                // Optimization: Replaced fixed delay with polling to react immediately when app is ready
+                showToast("🔍 Waiting for app...")
+                val inputNode = waitForNode(
+                    timeoutMs = AIAppRegistry.CHATGPT.launchDelayMs + 5000,
+                    description = "Input field"
+                ) { root ->
+                    NodeScanner.findNodeByHeuristics(
+                        root = root,
+                        hints = AIAppRegistry.CHATGPT.inputHints,
+                        checkEditable = true,
+                        maxDepth = 50
+                    )
                 }
 
-                showToast("🔍 Scanning for input field...")
-                val inputNode = NodeScanner.findNodeByHeuristics(
-                    root = rootNode,
-                    hints = AIAppRegistry.CHATGPT.inputHints,
-                    checkEditable = true,
-                    maxDepth = 50
-                )
-
                 if (inputNode == null) {
-                    showToast("❌ Input field not found. Layout might have changed.")
-                    // Debug: print tree to logcat to see what's wrong
-                    // SENTINEL: Commented out to prevent PII leakage in logs
-                    // NodeScanner.printTree(rootNode)
+                    showToast("❌ Input field not found (Timeout).")
                     return@launch
                 }
 
@@ -67,16 +62,18 @@ class GhostTestExecutor(
                     return@launch
                 }
 
-                delay(1000) // Small delay to let UI update
-
                 // Step 5: Find & Click Send
-                // Refresh root node as typing might have changed layout
-                val updatedRoot = accessibilityService.rootInActiveWindow
-                val sendNode = NodeScanner.findNodeByHeuristics(
-                    root = updatedRoot,
-                    hints = AIAppRegistry.CHATGPT.sendButtonHints,
-                    checkClickable = true
-                )
+                // Optimization: Polling allows catching the button as soon as it appears
+                val sendNode = waitForNode(
+                    timeoutMs = 5000,
+                    description = "Send button"
+                ) { root ->
+                    NodeScanner.findNodeByHeuristics(
+                        root = root,
+                        hints = AIAppRegistry.CHATGPT.sendButtonHints,
+                        checkClickable = true
+                    )
+                }
 
                 if (sendNode == null) {
                     showToast("❌ Send button not found")
@@ -132,5 +129,39 @@ class GhostTestExecutor(
         withContext(Dispatchers.Main) {
             Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
         }
+    }
+
+    private suspend fun waitForNode(
+        timeoutMs: Long,
+        description: String,
+        heuristics: (AccessibilityNodeInfo) -> AccessibilityNodeInfo?
+    ): AccessibilityNodeInfo? {
+        val startTime = System.currentTimeMillis()
+        var attempt = 1
+
+        while (System.currentTimeMillis() - startTime < timeoutMs) {
+            val root = accessibilityService.rootInActiveWindow
+            if (root != null) {
+                val result = heuristics(root)
+                if (result != null) {
+                    // If the result is a different object than root, we should recycle root to avoid leaks
+                    // during this polling process. If result IS root, the caller is responsible.
+                    if (result !== root) {
+                        root.recycle()
+                    }
+                    return result
+                }
+                // No match found in this frame, recycle root and retry
+                root.recycle()
+            }
+
+            if (attempt % 5 == 0) {
+                 Timber.v("Waiting for $description...")
+            }
+            delay(200) // Poll every 200ms
+            attempt++
+        }
+        Timber.w("Timeout waiting for: $description")
+        return null
     }
 }
