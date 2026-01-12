@@ -1,3 +1,3 @@
-## 2024-05-22 - Missing Service UI
-**Learning:** Services intended to have UI (like Floating Buttons) are useless without `WindowManager` implementation.
-**Action:** When creating overlay services, always implement `addView` in `onCreate` and `removeView` in `onDestroy` immediately to enable testing.
+## 2024-10-24 - Floating Button State Accessibility
+**Learning:** Floating UI elements (overlay buttons) lack the context of a surrounding layout, making state changes invisible to screen readers unless explicitly announced.
+**Action:** When a floating button changes state (Idle -> Loading -> Success), explicitly update its `contentDescription` so TalkBack users are informed of the background process status.

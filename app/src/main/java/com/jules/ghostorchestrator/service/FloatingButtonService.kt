@@ -157,6 +157,7 @@ class FloatingButtonService : Service() {
             text = "⏳"
             isEnabled = false
             alpha = 0.7f
+            contentDescription = "Running Ghost Test..."
         }
         triggerGhostTest()
     }
@@ -172,6 +173,7 @@ class FloatingButtonService : Service() {
                 text = "👻"
                 isEnabled = true
                 alpha = 1.0f
+                contentDescription = "Trigger Ghost Test"
             }
 
             // Open Accessibility Settings directly for the user
@@ -187,11 +189,21 @@ class FloatingButtonService : Service() {
             accessibilityService = service,
             onResult = null,
             onComplete = {
+                // UX: Show success state briefly before resetting
                 floatingButton?.apply {
-                    text = "👻"
-                    isEnabled = true
+                    text = "✅"
                     alpha = 1.0f
+                    contentDescription = "Test Completed Successfully"
                 }
+
+                // Delay resetting to idle state
+                floatingButton?.postDelayed({
+                    floatingButton?.apply {
+                        text = "👻"
+                        isEnabled = true
+                        contentDescription = "Trigger Ghost Test"
+                    }
+                }, 1500)
             }
         )
         executor.executeGhostTest()
