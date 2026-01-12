@@ -53,9 +53,7 @@ class GhostTestExecutor(
 
                 if (inputNode == null) {
                     showToast("❌ Input field not found. Layout might have changed.")
-                    // Debug: print tree to logcat to see what's wrong
-                    // SENTINEL: Commented out to prevent PII leakage in logs
-                    // NodeScanner.printTree(rootNode)
+                    Timber.e("Input field not found. Layout might have changed.")
                     return@launch
                 }
 
