@@ -93,21 +93,23 @@ object NodeScanner {
         // In a real app we'd recurse and log structure (without PII)
     }
 
-    fun scrapeAllText(root: AccessibilityNodeInfo?): List<String> {
-        val results = mutableListOf<String>()
-        collectText(root, results)
+    fun scrapeAllText(root: AccessibilityNodeInfo?, minLength: Int = 0): List<String> {
+        val results = ArrayList<String>()
+        collectText(root, results, minLength)
         return results
     }
 
-    private fun collectText(node: AccessibilityNodeInfo?, list: MutableList<String>) {
+    private fun collectText(node: AccessibilityNodeInfo?, list: MutableList<String>, minLength: Int) {
         if (node == null) return
-        if (!node.text.isNullOrEmpty()) {
-            list.add(node.text.toString())
+        val text = node.text
+        // Optimization: Check length on CharSequence to avoid toString() allocation for short strings
+        if (!text.isNullOrEmpty() && text.length >= minLength) {
+            list.add(text.toString())
         }
         for (i in 0 until node.childCount) {
             val child = node.getChild(i)
             if (child != null) {
-                collectText(child, list)
+                collectText(child, list, minLength)
                 child.recycle()
             }
         }
