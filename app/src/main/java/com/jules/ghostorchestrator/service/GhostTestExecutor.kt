@@ -96,10 +96,11 @@ class GhostTestExecutor(
                 delay(AIAppRegistry.CHATGPT.responseDelayMs + 2000)
 
                 val finalRoot = accessibilityService.rootInActiveWindow
-                val allText = NodeScanner.scrapeAllText(finalRoot)
+                // Optimization: Filter short text early to reduce allocations and processing
+                val allText = NodeScanner.scrapeAllText(finalRoot, minLength = 11)
 
                 // Simple logic: The last long text is likely the answer
-                val lastResponse = allText.lastOrNull { it.length > 10 && it != testMessage }
+                val lastResponse = allText.lastOrNull { it != testMessage }
 
                 // Step 7: Report Success
                 withContext(Dispatchers.Main) {
