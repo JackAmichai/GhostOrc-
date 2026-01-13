@@ -110,15 +110,35 @@ class FloatingButtonService : Service() {
                         initialY = params.y
                         initialTouchX = event.rawX
                         initialTouchY = event.rawY
+
+                        // UX: Visual feedback for touch/drag start
+                        v.animate().scaleX(0.92f).scaleY(0.92f).setDuration(100).start()
+                        v.isPressed = true // Trigger ripple/pressed state
+
                         return true
                     }
                     MotionEvent.ACTION_MOVE -> {
-                        params.x = initialX + (event.rawX - initialTouchX).toInt()
-                        params.y = initialY + (event.rawY - initialTouchY).toInt()
+                        val dx = event.rawX - initialTouchX
+                        val dy = event.rawY - initialTouchY
+
+                        params.x = initialX + dx.toInt()
+                        params.y = initialY + dy.toInt()
                         windowManager?.updateViewLayout(floatingButton, params)
+
+                        // If moved beyond slop, it's a drag, not a click.
+                        if (abs(dx) > touchSlop || abs(dy) > touchSlop) {
+                            v.isPressed = false
+                            // Reset scale for dragging state
+                            v.animate().scaleX(1.0f).scaleY(1.0f).setDuration(100).start()
+                        }
+
                         return true
                     }
                     MotionEvent.ACTION_UP -> {
+                        // UX: Reset scale and state
+                        v.animate().scaleX(1.0f).scaleY(1.0f).setDuration(100).start()
+                        v.isPressed = false
+
                         val dx = event.rawX - initialTouchX
                         val dy = event.rawY - initialTouchY
                         if (abs(dx) < touchSlop && abs(dy) < touchSlop) {
