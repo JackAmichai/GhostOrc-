@@ -78,4 +78,51 @@ class NodeScannerTest {
         // Verify child2 was NOT recycled because it is the target
         verify(child2, never()).recycle()
     }
+
+    @Test
+    fun scrapeAllText_shouldNotScrapePassword_whenExcludePasswordsIsTrue() {
+        // Arrange
+        val root = mock(AccessibilityNodeInfo::class.java)
+        val passwordNode = mock(AccessibilityNodeInfo::class.java)
+        val textNode = mock(AccessibilityNodeInfo::class.java)
+
+        `when`(root.childCount).thenReturn(2)
+        `when`(root.getChild(0)).thenReturn(passwordNode)
+        `when`(root.getChild(1)).thenReturn(textNode)
+
+        `when`(passwordNode.isPassword).thenReturn(true)
+        `when`(passwordNode.text).thenReturn("secret")
+
+        `when`(textNode.isPassword).thenReturn(false)
+        `when`(textNode.text).thenReturn("visible")
+
+        // Act
+        val result = NodeScanner.scrapeAllText(root, excludePasswords = true)
+
+        // Assert
+        assertFalse("Should not contain password text", result.contains("secret"))
+        assertTrue("Should contain visible text", result.contains("visible"))
+    }
+
+    @Test
+    fun scrapeAllText_shouldRespectMinLength() {
+        // Arrange
+        val root = mock(AccessibilityNodeInfo::class.java)
+        val shortNode = mock(AccessibilityNodeInfo::class.java)
+        val longNode = mock(AccessibilityNodeInfo::class.java)
+
+        `when`(root.childCount).thenReturn(2)
+        `when`(root.getChild(0)).thenReturn(shortNode)
+        `when`(root.getChild(1)).thenReturn(longNode)
+
+        `when`(shortNode.text).thenReturn("short") // length 5
+        `when`(longNode.text).thenReturn("long enough text") // length 16
+
+        // Act
+        val result = NodeScanner.scrapeAllText(root, minLength = 10)
+
+        // Assert
+        assertFalse("Should not contain short text", result.contains("short"))
+        assertTrue("Should contain long text", result.contains("long enough text"))
+    }
 }
