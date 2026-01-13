@@ -65,6 +65,9 @@ class FloatingButtonService : Service() {
                 null
             )
 
+            // SENTINEL: Security enhancement - prevent tapjacking/overlay attacks
+            filterTouchesWhenObscured = true
+
             elevation = 12f // Visual depth
             stateListAnimator = null // Remove default button shadow logic to let elevation work
             // End Palette UX Improvements
