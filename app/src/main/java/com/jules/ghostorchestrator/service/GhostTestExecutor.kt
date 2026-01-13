@@ -56,12 +56,19 @@ class GhostTestExecutor(
                     // Debug: print tree to logcat to see what's wrong
                     // SENTINEL: Commented out to prevent PII leakage in logs
                     // NodeScanner.printTree(rootNode)
+                    rootNode.recycle()
                     return@launch
+                }
+
+                // Optimization: Recycle root if it's not the input node to save memory
+                if (rootNode != inputNode) {
+                    rootNode.recycle()
                 }
 
                 // Step 4: Type Message
                 val testMessage = "What is the capital of France? Answer in 5 words."
                 val typed = AutomationActions.typeText(inputNode, testMessage)
+                inputNode.recycle()
                 if (!typed) {
                     showToast("❌ Failed to type text")
                     return@launch
@@ -80,10 +87,17 @@ class GhostTestExecutor(
 
                 if (sendNode == null) {
                     showToast("❌ Send button not found")
+                    updatedRoot?.recycle()
                     return@launch
                 }
 
+                // Optimization: Recycle root if it's not the send node
+                if (updatedRoot != null && updatedRoot != sendNode) {
+                    updatedRoot.recycle()
+                }
+
                 val clicked = AutomationActions.clickNode(sendNode)
+                sendNode.recycle()
                 if (!clicked) {
                     showToast("❌ Failed to click send")
                     return@launch
@@ -97,6 +111,7 @@ class GhostTestExecutor(
 
                 val finalRoot = accessibilityService.rootInActiveWindow
                 val allText = NodeScanner.scrapeAllText(finalRoot)
+                finalRoot?.recycle()
 
                 // Simple logic: The last long text is likely the answer
                 val lastResponse = allText.lastOrNull { it.length > 10 && it != testMessage }
