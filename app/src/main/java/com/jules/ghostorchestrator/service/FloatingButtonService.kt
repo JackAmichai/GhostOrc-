@@ -43,6 +43,8 @@ class FloatingButtonService : Service() {
             text = "👻"
             textSize = 24f
             contentDescription = "Trigger Ghost Test"
+            filterTouchesWhenObscured = true // Security: Prevent tapjacking
+
             // Start Palette UX Improvements
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 tooltipText = "Trigger Ghost Test" // Helper text on long press/hover
