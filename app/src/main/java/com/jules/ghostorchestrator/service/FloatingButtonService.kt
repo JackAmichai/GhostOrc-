@@ -110,6 +110,9 @@ class FloatingButtonService : Service() {
                         initialY = params.y
                         initialTouchX = event.rawX
                         initialTouchY = event.rawY
+                        // Palette: Manual touch feedback since we consume the event
+                        v.isPressed = true
+                        v.animate().scaleX(0.92f).scaleY(0.92f).setDuration(100).start()
                         return true
                     }
                     MotionEvent.ACTION_MOVE -> {
@@ -119,11 +122,19 @@ class FloatingButtonService : Service() {
                         return true
                     }
                     MotionEvent.ACTION_UP -> {
+                        v.isPressed = false
+                        v.animate().scaleX(1f).scaleY(1f).setDuration(100).start()
+
                         val dx = event.rawX - initialTouchX
                         val dy = event.rawY - initialTouchY
                         if (abs(dx) < touchSlop && abs(dy) < touchSlop) {
                             v.performClick()
                         }
+                        return true
+                    }
+                    MotionEvent.ACTION_CANCEL -> {
+                        v.isPressed = false
+                        v.animate().scaleX(1f).scaleY(1f).setDuration(100).start()
                         return true
                     }
                 }
