@@ -51,6 +51,9 @@ class GhostTestExecutor(
                     maxDepth = 50
                 )
 
+                // Optimization: Recycle root node immediately after search to free memory
+                rootNode.recycle()
+
                 if (inputNode == null) {
                     showToast("❌ Input field not found. Layout might have changed.")
                     // Debug: print tree to logcat to see what's wrong
@@ -62,6 +65,10 @@ class GhostTestExecutor(
                 // Step 4: Type Message
                 val testMessage = "What is the capital of France? Answer in 5 words."
                 val typed = AutomationActions.typeText(inputNode, testMessage)
+
+                // Optimization: Recycle input node after use
+                inputNode.recycle()
+
                 if (!typed) {
                     showToast("❌ Failed to type text")
                     return@launch
@@ -72,11 +79,19 @@ class GhostTestExecutor(
                 // Step 5: Find & Click Send
                 // Refresh root node as typing might have changed layout
                 val updatedRoot = accessibilityService.rootInActiveWindow
+
+                if (updatedRoot == null) {
+                    showToast("❌ Could not read screen content (Updated Root is null)")
+                    return@launch
+                }
+
                 val sendNode = NodeScanner.findNodeByHeuristics(
                     root = updatedRoot,
                     hints = AIAppRegistry.CHATGPT.sendButtonHints,
                     checkClickable = true
                 )
+
+                updatedRoot.recycle()
 
                 if (sendNode == null) {
                     showToast("❌ Send button not found")
@@ -84,6 +99,9 @@ class GhostTestExecutor(
                 }
 
                 val clicked = AutomationActions.clickNode(sendNode)
+
+                sendNode.recycle()
+
                 if (!clicked) {
                     showToast("❌ Failed to click send")
                     return@launch
@@ -97,6 +115,7 @@ class GhostTestExecutor(
 
                 val finalRoot = accessibilityService.rootInActiveWindow
                 val allText = NodeScanner.scrapeAllText(finalRoot)
+                finalRoot?.recycle()
 
                 // Simple logic: The last long text is likely the answer
                 val lastResponse = allText.lastOrNull { it.length > 10 && it != testMessage }
