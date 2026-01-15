@@ -33,29 +33,21 @@ class GhostTestExecutor(
                 launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 context.startActivity(launchIntent)
 
-                // Step 2: Wait for Launch
-                delay(AIAppRegistry.CHATGPT.launchDelayMs)
+                // Step 2: Wait for Launch & Find Input
+                showToast("🔍 Waiting for ChatGPT input...")
 
-                // Step 3: Get Root Node & Find Input
-                val rootNode = accessibilityService.rootInActiveWindow
-                if (rootNode == null) {
-                    showToast("❌ Could not read screen content (Root is null)")
-                    return@launch
-                }
-
-                showToast("🔍 Scanning for input field...")
-                val inputNode = NodeScanner.findNodeByHeuristics(
-                    root = rootNode,
+                // PERFORMANCE: Use polling with timeout instead of fixed delay
+                // This allows the test to proceed immediately once the app is ready,
+                // saving seconds on fast devices/launches.
+                val inputNode = waitForNode(
                     hints = AIAppRegistry.CHATGPT.inputHints,
                     checkEditable = true,
+                    timeoutMs = AIAppRegistry.CHATGPT.launchDelayMs + 5000,
                     maxDepth = 50
                 )
 
                 if (inputNode == null) {
-                    showToast("❌ Input field not found. Layout might have changed.")
-                    // Debug: print tree to logcat to see what's wrong
-                    // SENTINEL: Commented out to prevent PII leakage in logs
-                    // NodeScanner.printTree(rootNode)
+                    showToast("❌ Input field not found (Timeout).")
                     return@launch
                 }
 
@@ -67,15 +59,12 @@ class GhostTestExecutor(
                     return@launch
                 }
 
-                delay(1000) // Small delay to let UI update
-
                 // Step 5: Find & Click Send
-                // Refresh root node as typing might have changed layout
-                val updatedRoot = accessibilityService.rootInActiveWindow
-                val sendNode = NodeScanner.findNodeByHeuristics(
-                    root = updatedRoot,
+                // PERFORMANCE: Polling wait allows skipping arbitrary delay
+                val sendNode = waitForNode(
                     hints = AIAppRegistry.CHATGPT.sendButtonHints,
-                    checkClickable = true
+                    checkClickable = true,
+                    timeoutMs = 5000
                 )
 
                 if (sendNode == null) {
@@ -132,5 +121,45 @@ class GhostTestExecutor(
         withContext(Dispatchers.Main) {
             Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
         }
+    }
+
+    /**
+     * Polls for a node matching the given criteria.
+     * Prevents race conditions and eliminates wasteful fixed delays.
+     */
+    private suspend fun waitForNode(
+        hints: List<String>,
+        checkEditable: Boolean = false,
+        checkClickable: Boolean = false,
+        timeoutMs: Long = 10000L,
+        intervalMs: Long = 500L,
+        maxDepth: Int = 100
+    ): android.view.accessibility.AccessibilityNodeInfo? {
+        val endTime = System.currentTimeMillis() + timeoutMs
+        while (System.currentTimeMillis() < endTime) {
+            val root = accessibilityService.rootInActiveWindow
+            if (root != null) {
+                val node = NodeScanner.findNodeByHeuristics(
+                    root = root,
+                    hints = hints,
+                    checkEditable = checkEditable,
+                    checkClickable = checkClickable,
+                    maxDepth = maxDepth
+                )
+
+                if (node != null) {
+                    // MEMORY: Explicitly recycle root if it's not the returned node
+                    // (NodeScanner does not recycle root)
+                    if (root != node) {
+                        root.recycle()
+                    }
+                    return node
+                }
+                // Node not found, recycle root to prevent leak
+                root.recycle()
+            }
+            delay(intervalMs)
+        }
+        return null
     }
 }
