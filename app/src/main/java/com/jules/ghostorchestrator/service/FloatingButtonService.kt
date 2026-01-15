@@ -110,6 +110,11 @@ class FloatingButtonService : Service() {
                         initialY = params.y
                         initialTouchX = event.rawX
                         initialTouchY = event.rawY
+
+                        // Palette: Squish animation for tactile feedback
+                        v.animate().scaleX(0.92f).scaleY(0.92f).setDuration(100).start()
+                        v.isPressed = true
+
                         return true
                     }
                     MotionEvent.ACTION_MOVE -> {
@@ -119,11 +124,20 @@ class FloatingButtonService : Service() {
                         return true
                     }
                     MotionEvent.ACTION_UP -> {
+                        // Palette: Restore scale
+                        v.animate().scaleX(1.0f).scaleY(1.0f).setDuration(100).start()
+                        v.isPressed = false
+
                         val dx = event.rawX - initialTouchX
                         val dy = event.rawY - initialTouchY
                         if (abs(dx) < touchSlop && abs(dy) < touchSlop) {
                             v.performClick()
                         }
+                        return true
+                    }
+                    MotionEvent.ACTION_CANCEL -> {
+                        v.animate().scaleX(1.0f).scaleY(1.0f).setDuration(100).start()
+                        v.isPressed = false
                         return true
                     }
                 }
