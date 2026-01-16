@@ -112,4 +112,34 @@ object NodeScanner {
             }
         }
     }
+
+    /**
+     * Finds the last text node in the tree that matches the given predicate.
+     * Optimization: Avoids allocating a list of all strings and intermediate String objects.
+     */
+    fun findLastText(root: AccessibilityNodeInfo?, predicate: (CharSequence) -> Boolean): String? {
+        var lastMatch: String? = null
+
+        fun traverse(node: AccessibilityNodeInfo?) {
+            if (node == null) return
+            val text = node.text
+            if (!text.isNullOrEmpty()) {
+                // Optimization: Check predicate on CharSequence before allocating String
+                if (predicate(text)) {
+                    lastMatch = text.toString()
+                }
+            }
+            for (i in 0 until node.childCount) {
+                val child = node.getChild(i)
+                if (child != null) {
+                    traverse(child)
+                    // Important: Recycle child after processing to prevent memory leaks
+                    child.recycle()
+                }
+            }
+        }
+
+        traverse(root)
+        return lastMatch
+    }
 }

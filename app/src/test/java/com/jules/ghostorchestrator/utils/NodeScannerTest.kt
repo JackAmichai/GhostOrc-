@@ -78,4 +78,36 @@ class NodeScannerTest {
         // Verify child2 was NOT recycled because it is the target
         verify(child2, never()).recycle()
     }
+
+    @Test
+    fun findLastText_shouldReturnLastMatchingText() {
+        // Arrange
+        val root = mock(AccessibilityNodeInfo::class.java)
+        val child1 = mock(AccessibilityNodeInfo::class.java)
+        val child2 = mock(AccessibilityNodeInfo::class.java)
+        val child3 = mock(AccessibilityNodeInfo::class.java)
+
+        // Structure: root -> [child1, child2, child3]
+        `when`(root.childCount).thenReturn(3)
+        `when`(root.getChild(0)).thenReturn(child1)
+        `when`(root.getChild(1)).thenReturn(child2)
+        `when`(root.getChild(2)).thenReturn(child3)
+
+        `when`(child1.text).thenReturn("First Match")
+        `when`(child2.text).thenReturn("No Match")
+        `when`(child3.text).thenReturn("Last Match")
+
+        val predicate: (CharSequence) -> Boolean = { it.contains("Match") }
+
+        // Act
+        val result = NodeScanner.findLastText(root, predicate)
+
+        // Assert
+        assertEquals("Last Match", result)
+
+        // Verify recycling
+        verify(child1).recycle()
+        verify(child2).recycle()
+        verify(child3).recycle()
+    }
 }
