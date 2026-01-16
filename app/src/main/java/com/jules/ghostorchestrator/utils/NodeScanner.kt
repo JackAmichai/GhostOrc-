@@ -101,6 +101,10 @@ object NodeScanner {
 
     private fun collectText(node: AccessibilityNodeInfo?, list: MutableList<String>) {
         if (node == null) return
+
+        // SENTINEL: Security check to prevent scraping sensitive password data
+        if (node.isPassword) return
+
         if (!node.text.isNullOrEmpty()) {
             list.add(node.text.toString())
         }

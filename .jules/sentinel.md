@@ -9,3 +9,8 @@
 **Vulnerability:** Logging scraped text content (potentially containing PII or sensitive conversation history) directly to `Logcat` using `Timber`.
 **Learning:** System logs are accessible to other applications or via ADB on some devices. Logging full text content of user interactions exposes this data unnecessarily.
 **Prevention:** Always redact sensitive data in logs. Log metadata (e.g., length, hash, or success/failure status) instead of the raw content. Sanitize debug utilities (like tree printers) to avoid dumping text content.
+
+## 2024-06-25 - Password Scraping Data Leakage
+**Vulnerability:** Accessibility service blindly scraping text from all nodes, including those marked as `isPassword`.
+**Learning:** Generic text collection utilities in accessibility services can accidentally capture sensitive credentials if not explicitly filtered.
+**Prevention:** Always check `node.isPassword` in text collection routines and skip processing for such nodes to prevent data leakage.
