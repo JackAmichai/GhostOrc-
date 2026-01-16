@@ -110,6 +110,14 @@ class FloatingButtonService : Service() {
                         initialY = params.y
                         initialTouchX = event.rawX
                         initialTouchY = event.rawY
+
+                        // Palette UX: Visual feedback
+                        v.isPressed = true
+                        v.animate()
+                            .scaleX(0.92f)
+                            .scaleY(0.92f)
+                            .setDuration(150)
+                            .start()
                         return true
                     }
                     MotionEvent.ACTION_MOVE -> {
@@ -119,11 +127,28 @@ class FloatingButtonService : Service() {
                         return true
                     }
                     MotionEvent.ACTION_UP -> {
+                        // Palette UX: Reset visual feedback
+                        v.isPressed = false
+                        v.animate()
+                            .scaleX(1.0f)
+                            .scaleY(1.0f)
+                            .setDuration(150)
+                            .start()
+
                         val dx = event.rawX - initialTouchX
                         val dy = event.rawY - initialTouchY
                         if (abs(dx) < touchSlop && abs(dy) < touchSlop) {
                             v.performClick()
                         }
+                        return true
+                    }
+                    MotionEvent.ACTION_CANCEL -> {
+                        v.isPressed = false
+                        v.animate()
+                            .scaleX(1.0f)
+                            .scaleY(1.0f)
+                            .setDuration(150)
+                            .start()
                         return true
                     }
                 }
