@@ -101,6 +101,10 @@ object NodeScanner {
 
     private fun collectText(node: AccessibilityNodeInfo?, list: MutableList<String>) {
         if (node == null) return
+
+        // Security: Do not scrape password fields
+        if (node.isPassword) return
+
         if (!node.text.isNullOrEmpty()) {
             list.add(node.text.toString())
         }
