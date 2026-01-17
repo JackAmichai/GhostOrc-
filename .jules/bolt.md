@@ -1,3 +1,3 @@
-## 2024-05-23 - Missing Gradle Files
-**Learning:** The environment appears to be an Android project but is missing the standard Gradle build files (`build.gradle`, `settings.gradle`) in the expected locations. This prevents running tests or linting tools using standard commands.
-**Action:** When working in this environment, I must rely on code analysis and manual verification logic where possible, or assume that the build system is managed externally/implicitly. I should verify file existence before attempting to run build commands.
+## 2024-05-23 - Accessibility Tree Traversal Optimization
+**Learning:** Traversing `AccessibilityNodeInfo` trees to find the "last" element (like a chat response) is O(N) in nodes and allocations if we scrape all text first. Reverse traversal (Children N-1 to 0) combined with a predicate allows finding the match in O(k) where k is distance from end, with O(1) allocation.
+**Action:** When searching for UI elements based on position (first/last), always consider directional traversal with early exit instead of full collection.

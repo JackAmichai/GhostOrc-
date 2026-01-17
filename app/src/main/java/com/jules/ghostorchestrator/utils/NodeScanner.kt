@@ -93,6 +93,37 @@ object NodeScanner {
         // In a real app we'd recurse and log structure (without PII)
     }
 
+    /**
+     * Finds the last text node in the tree (visual order) that matches the predicate.
+     * Optimized to avoid allocating a list of all text nodes.
+     * Traverses children in reverse order (N-1 downTo 0) then checks self.
+     */
+    fun findLastText(
+        root: AccessibilityNodeInfo?,
+        predicate: (CharSequence) -> Boolean
+    ): String? {
+        if (root == null) return null
+
+        // Reverse traversal: Children last to first
+        for (i in root.childCount - 1 downTo 0) {
+            val child = root.getChild(i)
+            if (child != null) {
+                val result = findLastText(child, predicate)
+                // We're just extracting text, so we can always recycle the child node
+                child.recycle()
+                if (result != null) return result
+            }
+        }
+
+        // Check self last
+        val text = root.text
+        if (!text.isNullOrEmpty() && predicate(text)) {
+            return text.toString()
+        }
+
+        return null
+    }
+
     fun scrapeAllText(root: AccessibilityNodeInfo?): List<String> {
         val results = mutableListOf<String>()
         collectText(root, results)
