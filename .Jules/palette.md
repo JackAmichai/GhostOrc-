@@ -5,3 +5,7 @@
 ## 2025-01-17 - Micro-interactions for Floating Buttons
 **Learning:** Adding a simple scale animation ("Squish") on touch events significantly improves the perceived responsiveness of floating action buttons, especially when they support drag interactions. It makes the digital object feel more physical and tactile.
 **Action:** Always consider adding press/release scale animations to custom floating UI elements that support dragging, but ensure they don't conflict with elevation changes or other state list animators.
+
+## 2026-01-18 - Haptics and Announcements for State Changes
+**Learning:** For non-focusable floating UI elements (like overlay buttons), updating `contentDescription` is insufficient for accessibility because screen readers do not automatically announce changes in views that don't have focus.
+**Action:** Explicitly use `announceForAccessibility(text)` when the state of a floating control changes (e.g., Loading, Success) to ensure users are informed. Combine this with `performHapticFeedback` to provide tactile confirmation for touch interactions.
