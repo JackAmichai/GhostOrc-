@@ -56,12 +56,20 @@ class GhostTestExecutor(
                     // Debug: print tree to logcat to see what's wrong
                     // SENTINEL: Commented out to prevent PII leakage in logs
                     // NodeScanner.printTree(rootNode)
+                    rootNode.recycle()
                     return@launch
                 }
 
                 // Step 4: Type Message
                 val testMessage = "What is the capital of France? Answer in 5 words."
                 val typed = AutomationActions.typeText(inputNode, testMessage)
+
+                // Optimization: Recycle nodes immediately after use to reduce memory pressure
+                if (inputNode !== rootNode) {
+                    inputNode.recycle()
+                }
+                rootNode.recycle()
+
                 if (!typed) {
                     showToast("❌ Failed to type text")
                     return@launch
@@ -72,18 +80,29 @@ class GhostTestExecutor(
                 // Step 5: Find & Click Send
                 // Refresh root node as typing might have changed layout
                 val updatedRoot = accessibilityService.rootInActiveWindow
-                val sendNode = NodeScanner.findNodeByHeuristics(
-                    root = updatedRoot,
-                    hints = AIAppRegistry.CHATGPT.sendButtonHints,
-                    checkClickable = true
-                )
+                // updatedRoot can be null, NodeScanner handles it, but we need to recycle if it's not null.
+                val sendNode = if (updatedRoot != null) {
+                    NodeScanner.findNodeByHeuristics(
+                        root = updatedRoot,
+                        hints = AIAppRegistry.CHATGPT.sendButtonHints,
+                        checkClickable = true
+                    )
+                } else null
 
                 if (sendNode == null) {
                     showToast("❌ Send button not found")
+                    updatedRoot?.recycle()
                     return@launch
                 }
 
                 val clicked = AutomationActions.clickNode(sendNode)
+
+                // Optimization: Recycle nodes immediately
+                if (sendNode !== updatedRoot) {
+                    sendNode.recycle()
+                }
+                updatedRoot?.recycle()
+
                 if (!clicked) {
                     showToast("❌ Failed to click send")
                     return@launch
@@ -102,6 +121,7 @@ class GhostTestExecutor(
                 val lastResponse = NodeScanner.findLastText(finalRoot) { text ->
                     text.length > 10 && text.toString() != testMessage
                 }
+                finalRoot?.recycle()
 
                 // Step 7: Report Success
                 withContext(Dispatchers.Main) {
