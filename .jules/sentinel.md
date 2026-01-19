@@ -14,3 +14,8 @@
 **Vulnerability:** `NodeScanner.scrapeAllText` blindly collected text from all nodes, including those marked as `isPassword`.
 **Learning:** Accessibility Services have high privileges. Automated scraping logic must explicitly check for sensitive flags like `isPassword` to prevent accidental exfiltration of secrets.
 **Prevention:** Always check `node.isPassword` before processing or storing text from an `AccessibilityNodeInfo`.
+
+## 2024-06-21 - Inconsistent Password Checks in Text Search
+**Vulnerability:** `NodeScanner.findLastText` lacked the `isPassword` check present in `scrapeAllText`, allowing targeted text search to potentially extract passwords.
+**Learning:** When multiple utility methods perform similar sensitive operations (like text extraction), security checks must be applied consistently across all of them. "Optimized" or alternative traversal methods often miss checks present in the primary method.
+**Prevention:** Audit all methods that access sensitive properties (like `.text`) to ensure they share the same security constraints (e.g. `!isPassword`).

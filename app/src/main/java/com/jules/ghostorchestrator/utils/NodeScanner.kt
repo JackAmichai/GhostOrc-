@@ -104,6 +104,9 @@ object NodeScanner {
     ): String? {
         if (root == null) return null
 
+        // Security: Do not scrape password fields
+        if (root.isPassword) return null
+
         // Reverse traversal: Children last to first
         for (i in root.childCount - 1 downTo 0) {
             val child = root.getChild(i)

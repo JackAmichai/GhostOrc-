@@ -41,4 +41,27 @@ class NodeScannerSecurityTest {
         verify(normalChild).recycle()
         verify(passwordChild).recycle()
     }
+
+    @Test
+    fun findLastText_shouldSkipPasswordFields() {
+        // Arrange
+        val root = mock(AccessibilityNodeInfo::class.java)
+        val passwordChild = mock(AccessibilityNodeInfo::class.java)
+
+        `when`(root.childCount).thenReturn(1)
+        `when`(root.getChild(0)).thenReturn(passwordChild)
+
+        `when`(passwordChild.text).thenReturn("Secret123")
+        `when`(passwordChild.isPassword).thenReturn(true)
+        `when`(passwordChild.childCount).thenReturn(0)
+
+        // Act
+        val result = NodeScanner.findLastText(root) { text ->
+            text.toString() == "Secret123"
+        }
+
+        // Assert
+        assertEquals(null, result)
+        verify(passwordChild).recycle()
+    }
 }
