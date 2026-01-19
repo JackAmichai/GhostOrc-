@@ -9,6 +9,7 @@ import android.os.Build
 import android.os.IBinder
 import android.provider.Settings
 import android.view.Gravity
+import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
@@ -111,8 +112,9 @@ class FloatingButtonService : Service() {
                         initialTouchX = event.rawX
                         initialTouchY = event.rawY
 
-                        // Palette UX: Visual feedback ("Squish")
+                        // Palette UX: Visual feedback ("Squish") and Haptics
                         v.isPressed = true
+                        v.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
                         v.animate()
                             .scaleX(0.92f)
                             .scaleY(0.92f)
@@ -184,6 +186,7 @@ class FloatingButtonService : Service() {
             isEnabled = false
             alpha = 0.7f
             contentDescription = "Running Ghost Test..."
+            announceForAccessibility("Running Ghost Test...")
         }
         triggerGhostTest()
     }
@@ -220,6 +223,7 @@ class FloatingButtonService : Service() {
                     text = "✅"
                     alpha = 1.0f
                     contentDescription = "Test Completed Successfully"
+                    announceForAccessibility("Test Completed Successfully")
                 }
 
                 // Delay resetting to idle state
