@@ -21,6 +21,18 @@ object NodeScanner {
                     if (checkEditable && !node.isEditable) isMatch = false
                     if (checkClickable && !node.isClickable) isMatch = false
 
+                    // Security: If it's a password field, ensure we matched on non-sensitive contentDescription,
+                    // not the sensitive text value. This prevents "oracle attacks" where a caller can
+                    // verify a password guess by searching for it.
+                    if (node.isPassword) {
+                        val contentDesc = node.contentDescription
+                        // If content description doesn't match the hint, then the system must have matched on the text.
+                        // Since this is a password field, matching on text (the secret) is a vulnerability.
+                        if (contentDesc == null || !contentDesc.contains(hint, ignoreCase = true)) {
+                            isMatch = false
+                        }
+                    }
+
                     if (isMatch) {
                         // Recycle all other nodes in the list that we are NOT returning
                         matches.forEach { if (it !== node) it.recycle() }
@@ -58,7 +70,8 @@ object NodeScanner {
             val contentDesc = node.contentDescription
             // Optimization: Avoid toString() allocation by using CharSequence directly
             val matchesHint = hints.any { hint ->
-                (text != null && text.contains(hint, ignoreCase = true)) ||
+                // Security: Do not match against text if it's a password field
+                (text != null && !node.isPassword && text.contains(hint, ignoreCase = true)) ||
                 (contentDesc != null && contentDesc.contains(hint, ignoreCase = true))
             }
             if (matchesHint) return node
