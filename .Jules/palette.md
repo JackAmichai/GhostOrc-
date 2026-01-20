@@ -9,3 +9,7 @@
 ## 2026-01-18 - Haptics and Announcements for State Changes
 **Learning:** For non-focusable floating UI elements (like overlay buttons), updating `contentDescription` is insufficient for accessibility because screen readers do not automatically announce changes in views that don't have focus.
 **Action:** Explicitly use `announceForAccessibility(text)` when the state of a floating control changes (e.g., Loading, Success) to ensure users are informed. Combine this with `performHapticFeedback` to provide tactile confirmation for touch interactions.
+
+## 2026-02-15 - Magnetic Edge Snapping
+**Learning:** Floating buttons that remain in the center of the screen often obscure content and frustrate users. Adding "Magnetic Snapping" to the nearest edge clears the viewport and organizes the UI without user effort.
+**Action:** Implement a drag-release physics animation that snaps floating overlays to the left or right screen edge. Ensure this only triggers on drag events (not clicks) and use a decelerate interpolator for a natural feel.

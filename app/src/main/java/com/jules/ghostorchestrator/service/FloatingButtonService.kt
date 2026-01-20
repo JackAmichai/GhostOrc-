@@ -19,6 +19,8 @@ import android.widget.Toast
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
 import android.content.res.ColorStateList
+import android.animation.ValueAnimator
+import android.view.animation.DecelerateInterpolator
 import timber.log.Timber
 import kotlin.math.abs
 
@@ -141,6 +143,28 @@ class FloatingButtonService : Service() {
                         val dy = event.rawY - initialTouchY
                         if (abs(dx) < touchSlop && abs(dy) < touchSlop) {
                             v.performClick()
+                        } else {
+                            // Palette UX: Magnetic Edge Snapping
+                            // If user drags and releases, snap to the nearest side to keep screen clear
+                            val screenWidth = resources.displayMetrics.widthPixels
+                            val targetX = if (params.x + params.width / 2 < screenWidth / 2) {
+                                0 // Snap to left
+                            } else {
+                                screenWidth - params.width // Snap to right
+                            }
+
+                            val animator = ValueAnimator.ofInt(params.x, targetX)
+                            animator.duration = 250
+                            animator.interpolator = DecelerateInterpolator()
+                            animator.addUpdateListener { animation ->
+                                try {
+                                    params.x = animation.animatedValue as Int
+                                    windowManager?.updateViewLayout(floatingButton, params)
+                                } catch (e: Exception) {
+                                    // View might be removed during animation
+                                }
+                            }
+                            animator.start()
                         }
                         return true
                     }
