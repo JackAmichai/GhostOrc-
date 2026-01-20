@@ -111,17 +111,23 @@ class GhostTestExecutor(
                 showToast("⏳ Message sent! Waiting for response...")
 
                 // Step 6: Wait & Scrape
-                // In Phase 0, we use a dumb delay. In Phase 3, we use smart monitoring.
-                delay(AIAppRegistry.CHATGPT.responseDelayMs + 2000)
+                // Optimization: Replaced fixed delay with polling to reduce wait time (Bolt)
+                // We use smart monitoring to return as soon as the response is ready.
 
-                val finalRoot = accessibilityService.rootInActiveWindow
+                val maxWaitTime = AIAppRegistry.CHATGPT.responseDelayMs + 5000 // Increase timeout for safety
+                val lastResponse = waitForResult(timeoutMs = maxWaitTime) {
+                    val root = accessibilityService.rootInActiveWindow ?: return@waitForResult null
 
-                // Optimization: Use findLastText to avoid scraping entire tree into a list
-                // This reduces memory pressure and returns as soon as the last match is found
-                val lastResponse = NodeScanner.findLastText(finalRoot) { text ->
-                    text.length > 10 && text.toString() != testMessage
+                    // Optimization: Use findLastText to avoid scraping entire tree into a list
+                    // This reduces memory pressure and returns as soon as the last match is found
+                    val found = NodeScanner.findLastText(root) { text ->
+                        text.length > 10 && text.toString() != testMessage
+                    }
+
+                    // Memory Leak Prevention: Must recycle root node after every poll iteration
+                    root.recycle()
+                    found
                 }
-                finalRoot?.recycle()
 
                 // Step 7: Report Success
                 withContext(Dispatchers.Main) {
@@ -154,5 +160,23 @@ class GhostTestExecutor(
         withContext(Dispatchers.Main) {
             Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
         }
+    }
+
+    /**
+     * Helper to poll for a result until a timeout.
+     * Checks the block every [checkIntervalMs]. Returns the result of [block] if not null.
+     */
+    private suspend fun <T> waitForResult(
+        timeoutMs: Long,
+        checkIntervalMs: Long = 500,
+        block: () -> T?
+    ): T? {
+        val startTime = System.currentTimeMillis()
+        while (System.currentTimeMillis() - startTime < timeoutMs) {
+            val result = block()
+            if (result != null) return result
+            delay(checkIntervalMs)
+        }
+        return null
     }
 }

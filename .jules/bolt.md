@@ -5,3 +5,7 @@
 ## 2024-05-24 - AccessibilityNodeInfo Ownership
 **Learning:** `NodeScanner` methods recycle intermediate nodes but assume the caller owns the `root` node passed in. `rootInActiveWindow` must be explicitly recycled by the caller (`GhostTestExecutor`) after use to prevent leaks, even if passed to `NodeScanner`.
 **Action:** Always wrap `rootInActiveWindow` usage in a structure that guarantees `recycle()`, e.g., `try-finally` or explicit calls before every return.
+
+## 2024-05-25 - Polling vs Fixed Delay in Automation
+**Learning:** Replacing fixed `delay()` with polling (`waitForResult`) significantly improves automation speed. However, polling `rootInActiveWindow` requires strict `recycle()` calls inside the loop to avoid rapid memory exhaustion (O(N) allocations per second).
+**Action:** Prefer polling for UI state changes, but always ensure resource cleanup (recycle) happens in every iteration of the loop.
