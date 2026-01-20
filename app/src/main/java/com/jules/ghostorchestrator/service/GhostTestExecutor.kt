@@ -115,14 +115,19 @@ class GhostTestExecutor(
                 // We use smart monitoring to return as soon as the response is ready.
 
                 val maxWaitTime = AIAppRegistry.CHATGPT.responseDelayMs + 5000 // Increase timeout for safety
+
+                // Optimization: Lift predicate out of loop to avoid allocation on every poll
+                val responsePredicate: (CharSequence) -> Boolean = { text ->
+                    // Optimization: Use contentEquals to avoid allocating String via toString()
+                    text.length > 10 && !testMessage.contentEquals(text)
+                }
+
                 val lastResponse = waitForResult(timeoutMs = maxWaitTime) {
                     val root = accessibilityService.rootInActiveWindow ?: return@waitForResult null
 
                     // Optimization: Use findLastText to avoid scraping entire tree into a list
                     // This reduces memory pressure and returns as soon as the last match is found
-                    val found = NodeScanner.findLastText(root) { text ->
-                        text.length > 10 && text.toString() != testMessage
-                    }
+                    val found = NodeScanner.findLastText(root, responsePredicate)
 
                     // Memory Leak Prevention: Must recycle root node after every poll iteration
                     root.recycle()
@@ -165,8 +170,9 @@ class GhostTestExecutor(
     /**
      * Helper to poll for a result until a timeout.
      * Checks the block every [checkIntervalMs]. Returns the result of [block] if not null.
+     * Optimization: inline to avoid lambda allocation and function call overhead in loop.
      */
-    private suspend fun <T> waitForResult(
+    private suspend inline fun <T> waitForResult(
         timeoutMs: Long,
         checkIntervalMs: Long = 500,
         block: () -> T?
