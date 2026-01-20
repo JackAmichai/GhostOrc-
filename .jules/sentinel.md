@@ -19,3 +19,8 @@
 **Vulnerability:** `NodeScanner.findLastText` lacked the `isPassword` check present in `scrapeAllText`, allowing targeted text search to potentially extract passwords.
 **Learning:** When multiple utility methods perform similar sensitive operations (like text extraction), security checks must be applied consistently across all of them. "Optimized" or alternative traversal methods often miss checks present in the primary method.
 **Prevention:** Audit all methods that access sensitive properties (like `.text`) to ensure they share the same security constraints (e.g. `!isPassword`).
+
+## 2024-06-22 - Password Oracle Attack via Accessibility Search
+**Vulnerability:** `NodeScanner.findNodeRecursive` and `findNodeByHeuristics` allowed searching for nodes by their text value, even for password fields. This enabled an "oracle attack" where a malicious actor could verify a password guess by searching for it (e.g., searching for "secret123" and getting a match).
+**Learning:** Accessibility APIs like `findAccessibilityNodeInfosByText` may match on sensitive text within password fields. Simply using the API isn't enough; we must validate *why* it matched.
+**Prevention:** When searching for nodes, if the result is a password field, verify that the match occurred on a public property (like `contentDescription`) and strictly ignore the sensitive `text` property.
