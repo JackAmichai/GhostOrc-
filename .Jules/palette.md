@@ -13,3 +13,7 @@
 ## 2026-02-15 - Magnetic Edge Snapping
 **Learning:** Floating buttons that remain in the center of the screen often obscure content and frustrate users. Adding "Magnetic Snapping" to the nearest edge clears the viewport and organizes the UI without user effort.
 **Action:** Implement a drag-release physics animation that snaps floating overlays to the left or right screen edge. Ensure this only triggers on drag events (not clicks) and use a decelerate interpolator for a natural feel.
+
+## 2026-05-20 - Accurate Feedback States
+**Learning:** Relying on a generic "Completion" event to trigger success UI can mislead users if the background process actually failed or timed out.
+**Action:** Ensure completion callbacks carry an explicit success/failure status (e.g., `(Boolean) -> Unit`) and reflect this distinction visually (Icon/Color) and audibly (Accessibility Announcements) to maintain user trust.

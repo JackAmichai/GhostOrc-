@@ -17,11 +17,12 @@ class GhostTestExecutor(
     private val context: Context,
     private val accessibilityService: GhostAutomationService,
     private val onResult: ((String) -> Unit)? = null,
-    private val onComplete: (() -> Unit)? = null
+    private val onComplete: ((Boolean) -> Unit)? = null
 ) {
 
     fun executeGhostTest() {
         CoroutineScope(Dispatchers.IO).launch {
+            var isSuccess = false
             try {
                 try {
                     // Step 1: Launch ChatGPT
@@ -131,10 +132,16 @@ class GhostTestExecutor(
 
                 // Step 7: Report Success
                 withContext(Dispatchers.Main) {
-                    // SENTINEL: Redacted sensitive content from logs
-                    Timber.i("👻 TEST SUCCESS! Scraped Text Length: ${lastResponse?.length ?: 0}")
-                    Toast.makeText(context, "RESULT: $lastResponse", Toast.LENGTH_LONG).show()
-                    onResult?.invoke(lastResponse ?: "No response found")
+                    if (lastResponse != null) {
+                        isSuccess = true
+                        // SENTINEL: Redacted sensitive content from logs
+                        Timber.i("👻 TEST SUCCESS! Scraped Text Length: ${lastResponse.length}")
+                        Toast.makeText(context, "RESULT: $lastResponse", Toast.LENGTH_LONG).show()
+                        onResult?.invoke(lastResponse)
+                    } else {
+                        Toast.makeText(context, "❌ Timeout waiting for response", Toast.LENGTH_LONG).show()
+                        onResult?.invoke("Timeout: No response found")
+                    }
                 }
 
                 delay(3000) // Let user read toast
@@ -150,7 +157,7 @@ class GhostTestExecutor(
                 }
             } finally {
                 withContext(Dispatchers.Main) {
-                    onComplete?.invoke()
+                    onComplete?.invoke(isSuccess)
                 }
             }
         }
