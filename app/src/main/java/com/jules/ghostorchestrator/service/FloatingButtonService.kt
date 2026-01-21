@@ -241,13 +241,19 @@ class FloatingButtonService : Service() {
             context = this,
             accessibilityService = service,
             onResult = null,
-            onComplete = {
-                // UX: Show success state briefly before resetting
+            onComplete = { success ->
+                // UX: Show success/failure state briefly before resetting
                 floatingButton?.apply {
-                    text = "✅"
+                    if (success) {
+                        text = "✅"
+                        contentDescription = "Test Completed Successfully"
+                        announceForAccessibility("Test Completed Successfully")
+                    } else {
+                        text = "❌"
+                        contentDescription = "Test Failed"
+                        announceForAccessibility("Test Failed")
+                    }
                     alpha = 1.0f
-                    contentDescription = "Test Completed Successfully"
-                    announceForAccessibility("Test Completed Successfully")
                 }
 
                 // Delay resetting to idle state
