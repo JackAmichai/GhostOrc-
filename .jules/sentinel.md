@@ -24,3 +24,8 @@
 **Vulnerability:** `NodeScanner.findNodeRecursive` and `findNodeByHeuristics` allowed searching for nodes by their text value, even for password fields. This enabled an "oracle attack" where a malicious actor could verify a password guess by searching for it (e.g., searching for "secret123" and getting a match).
 **Learning:** Accessibility APIs like `findAccessibilityNodeInfosByText` may match on sensitive text within password fields. Simply using the API isn't enough; we must validate *why* it matched.
 **Prevention:** When searching for nodes, if the result is a password field, verify that the match occurred on a public property (like `contentDescription`) and strictly ignore the sensitive `text` property.
+
+## 2024-06-23 - Sensitive Data Leakage in UI Overlays
+**Vulnerability:** Displaying raw scraped text content (which could contain sensitive data) in `Toast` notifications.
+**Learning:** UI overlays like Toasts are visible to anyone looking at the screen and can be captured by screen recording malware or shoulder surfers. Redacting logs is not enough if the UI leaks the same data.
+**Prevention:** Apply the same redaction principles to user-facing feedback (Toasts, Snackbars) as applied to logs when dealing with potentially sensitive automation results. Use metadata (e.g., character count) instead.
