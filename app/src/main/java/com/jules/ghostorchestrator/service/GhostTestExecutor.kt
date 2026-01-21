@@ -2,6 +2,7 @@ package com.jules.ghostorchestrator.service
 
 import android.content.Context
 import android.content.Intent
+import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.Toast
 import com.jules.ghostorchestrator.registry.AIAppRegistry
 import com.jules.ghostorchestrator.utils.AutomationActions
@@ -33,30 +34,17 @@ class GhostTestExecutor(
                 launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 context.startActivity(launchIntent)
 
-                // Step 2: Wait for Launch
-                delay(AIAppRegistry.CHATGPT.launchDelayMs)
-
-                // Step 3: Get Root Node & Find Input
-                val rootNode = accessibilityService.rootInActiveWindow
-                if (rootNode == null) {
-                    showToast("❌ Could not read screen content (Root is null)")
-                    return@launch
-                }
-
-                showToast("🔍 Scanning for input field...")
-                val inputNode = NodeScanner.findNodeByHeuristics(
-                    root = rootNode,
+                // Step 2 & 3: Wait for Launch & Find Input
+                showToast("🔍 Launching & Scanning...")
+                val launchTimeout = AIAppRegistry.CHATGPT.launchDelayMs + 5000
+                val inputNode = findNodeWithTimeout(
                     hints = AIAppRegistry.CHATGPT.inputHints,
                     checkEditable = true,
-                    maxDepth = 50
+                    timeoutMs = launchTimeout
                 )
 
                 if (inputNode == null) {
-                    showToast("❌ Input field not found. Layout might have changed.")
-                    // Debug: print tree to logcat to see what's wrong
-                    // SENTINEL: Commented out to prevent PII leakage in logs
-                    // NodeScanner.printTree(rootNode)
-                    rootNode.recycle()
+                    showToast("❌ Input field not found (Timeout).")
                     return@launch
                 }
 
@@ -64,44 +52,31 @@ class GhostTestExecutor(
                 val testMessage = "What is the capital of France? Answer in 5 words."
                 val typed = AutomationActions.typeText(inputNode, testMessage)
 
-                // Optimization: Recycle nodes immediately after use to reduce memory pressure
-                if (inputNode !== rootNode) {
-                    inputNode.recycle()
-                }
-                rootNode.recycle()
+                // Optimization: Recycle nodes immediately after use
+                inputNode.recycle()
 
                 if (!typed) {
                     showToast("❌ Failed to type text")
                     return@launch
                 }
 
-                delay(1000) // Small delay to let UI update
-
-                // Step 5: Find & Click Send
-                // Refresh root node as typing might have changed layout
-                val updatedRoot = accessibilityService.rootInActiveWindow
-                // updatedRoot can be null, NodeScanner handles it, but we need to recycle if it's not null.
-                val sendNode = if (updatedRoot != null) {
-                    NodeScanner.findNodeByHeuristics(
-                        root = updatedRoot,
-                        hints = AIAppRegistry.CHATGPT.sendButtonHints,
-                        checkClickable = true
-                    )
-                } else null
+                // Step 5: Find & Click Send (Polling)
+                // ⚡ Bolt Optimization: Replaced fixed delay(1000) with polling to reduce latency
+                val sendNode = findNodeWithTimeout(
+                    hints = AIAppRegistry.CHATGPT.sendButtonHints,
+                    checkClickable = true,
+                    timeoutMs = 5000
+                )
 
                 if (sendNode == null) {
                     showToast("❌ Send button not found")
-                    updatedRoot?.recycle()
                     return@launch
                 }
 
                 val clicked = AutomationActions.clickNode(sendNode)
 
                 // Optimization: Recycle nodes immediately
-                if (sendNode !== updatedRoot) {
-                    sendNode.recycle()
-                }
-                updatedRoot?.recycle()
+                sendNode.recycle()
 
                 if (!clicked) {
                     showToast("❌ Failed to click send")
@@ -159,6 +134,39 @@ class GhostTestExecutor(
     private suspend fun showToast(message: String) {
         withContext(Dispatchers.Main) {
             Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    /**
+     * Helper to poll for a specific node using heuristics.
+     * Handles root node recycling automatically to prevent memory leaks.
+     */
+    private suspend fun findNodeWithTimeout(
+        hints: List<String>,
+        checkEditable: Boolean = false,
+        checkClickable: Boolean = false,
+        timeoutMs: Long = 5000
+    ): AccessibilityNodeInfo? {
+        // ⚡ Bolt Optimization: Poll every 200ms instead of fixed delays to match UI speed
+        return waitForResult(timeoutMs, checkIntervalMs = 200) {
+            val root = accessibilityService.rootInActiveWindow ?: return@waitForResult null
+            val node = NodeScanner.findNodeByHeuristics(
+                root = root,
+                hints = hints,
+                checkEditable = checkEditable,
+                checkClickable = checkClickable
+            )
+
+            if (node == null) {
+                root.recycle()
+            } else if (node !== root) {
+                // If we found a node that is NOT the root, we must recycle the root
+                // because the caller only cares about 'node'.
+                root.recycle()
+            }
+            // If node === root, we return it. The caller is responsible for recycling it.
+
+            node
         }
     }
 
