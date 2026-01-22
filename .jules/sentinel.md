@@ -29,3 +29,8 @@
 **Vulnerability:** Displaying full scraped content (e.g., AI responses) in system-wide overlays like `Toast`.
 **Learning:** UI elements like Toasts or Floating Windows are visible to anyone looking at the screen (shoulder surfing) and often persist longer than intended. Displaying sensitive raw data here leaks it to the physical environment.
 **Prevention:** Redact sensitive content in UI feedback. Show summary statistics (e.g., "Found 120 chars") instead of the actual content.
+
+## 2024-10-24 - Confused Deputy via Unverified Root Node
+**Vulnerability:** Automation logic in `GhostTestExecutor` interacted with `rootInActiveWindow` without verifying its package name.
+**Learning:** `rootInActiveWindow` returns the active window's root, which can change at any moment (e.g., system dialogs, overlays, or user switching apps). Relying solely on UI structure (heuristics) allows the service to be tricked into interacting with a malicious app that mimics the target.
+**Prevention:** Always verify that `rootInActiveWindow.packageName` matches the expected target package before performing any actions or scraping data.
