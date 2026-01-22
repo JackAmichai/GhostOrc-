@@ -13,3 +13,7 @@
 ## 2026-02-15 - Magnetic Edge Snapping
 **Learning:** Floating buttons that remain in the center of the screen often obscure content and frustrate users. Adding "Magnetic Snapping" to the nearest edge clears the viewport and organizes the UI without user effort.
 **Action:** Implement a drag-release physics animation that snaps floating overlays to the left or right screen edge. Ensure this only triggers on drag events (not clicks) and use a decelerate interpolator for a natural feel.
+
+## 2026-02-18 - Visualizing Error States in Floating UI
+**Learning:** Users often misinterpret the completion of an action as a success if the feedback is generic. For floating buttons that trigger background processes, explicitly differentiating between "Success" (Green/Check) and "Failure" (Red/X) is critical for trust.
+**Action:** Use `backgroundTintList` (with `minSdk` checks) to color-code the state of floating action buttons, ensuring the color change is accompanied by an icon change and accessibility announcement for redundant coding.

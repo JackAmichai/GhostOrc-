@@ -241,13 +241,25 @@ class FloatingButtonService : Service() {
             context = this,
             accessibilityService = service,
             onResult = null,
-            onComplete = {
-                // UX: Show success state briefly before resetting
+            onComplete = { success ->
+                // UX: Show success/failure state briefly before resetting
                 floatingButton?.apply {
-                    text = "✅"
                     alpha = 1.0f
-                    contentDescription = "Test Completed Successfully"
-                    announceForAccessibility("Test Completed Successfully")
+                    if (success) {
+                        text = "✅"
+                        contentDescription = "Test Completed Successfully"
+                        announceForAccessibility("Test Completed Successfully")
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                            backgroundTintList = ColorStateList.valueOf(Color.parseColor("#4CAF50")) // Green
+                        }
+                    } else {
+                        text = "❌"
+                        contentDescription = "Test Failed"
+                        announceForAccessibility("Test Failed")
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                            backgroundTintList = ColorStateList.valueOf(Color.parseColor("#B00020")) // Error Red
+                        }
+                    }
                 }
 
                 // Delay resetting to idle state
@@ -256,8 +268,11 @@ class FloatingButtonService : Service() {
                         text = "👻"
                         isEnabled = true
                         contentDescription = "Trigger Ghost Test"
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                            backgroundTintList = null // Restore original gradient
+                        }
                     }
-                }, 1500)
+                }, 2000)
             }
         )
         executor.executeGhostTest()

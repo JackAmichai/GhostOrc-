@@ -17,11 +17,12 @@ class GhostTestExecutor(
     private val context: Context,
     private val accessibilityService: GhostAutomationService,
     private val onResult: ((String) -> Unit)? = null,
-    private val onComplete: (() -> Unit)? = null
+    private val onComplete: ((Boolean) -> Unit)? = null
 ) {
 
     fun executeGhostTest() {
         CoroutineScope(Dispatchers.IO).launch {
+            var isSuccess = false
             try {
                 try {
                     // Step 1: Launch ChatGPT
@@ -143,6 +144,7 @@ class GhostTestExecutor(
                     onResult?.invoke(lastResponse ?: "No response found")
                 }
 
+                isSuccess = true
                 delay(3000) // Let user read toast
 
                 // Step 8: cleanup
@@ -156,7 +158,7 @@ class GhostTestExecutor(
                 }
             } finally {
                 withContext(Dispatchers.Main) {
-                    onComplete?.invoke()
+                    onComplete?.invoke(isSuccess)
                 }
             }
         }
