@@ -138,7 +138,8 @@ class GhostTestExecutor(
                 withContext(Dispatchers.Main) {
                     // SENTINEL: Redacted sensitive content from logs
                     Timber.i("👻 TEST SUCCESS! Scraped Text Length: ${lastResponse?.length ?: 0}")
-                    Toast.makeText(context, "RESULT: $lastResponse", Toast.LENGTH_LONG).show()
+                    // SENTINEL: Redacted sensitive content from UI (Toast) to prevent PII leakage
+                    Toast.makeText(context, "RESULT: Found ${lastResponse?.length ?: 0} chars", Toast.LENGTH_SHORT).show()
                     onResult?.invoke(lastResponse ?: "No response found")
                 }
 
