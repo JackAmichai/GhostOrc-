@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.Toast
+import java.util.ArrayDeque
 import com.jules.ghostorchestrator.registry.AIAppRegistry
 import com.jules.ghostorchestrator.utils.AutomationActions
 import com.jules.ghostorchestrator.utils.NodeScanner
@@ -100,6 +101,10 @@ class GhostTestExecutor(
                     text.length > 10 && !testMessage.contentEquals(text)
                 }
 
+                // Optimization: Pre-allocate stacks for findLastText to avoid allocation in polling loop
+                val nodeStack = ArrayDeque<AccessibilityNodeInfo>()
+                val indexStack = ArrayDeque<Int>()
+
                 val lastResponse = waitForResult(timeoutMs = maxWaitTime) {
                     val root = accessibilityService.rootInActiveWindow ?: return@waitForResult null
 
@@ -111,7 +116,7 @@ class GhostTestExecutor(
 
                     // Optimization: Use findLastText to avoid scraping entire tree into a list
                     // This reduces memory pressure and returns as soon as the last match is found
-                    val found = NodeScanner.findLastText(root, responsePredicate)
+                    val found = NodeScanner.findLastText(root, responsePredicate, nodeStack, indexStack)
 
                     // Memory Leak Prevention: Must recycle root node after every poll iteration
                     root.recycle()
