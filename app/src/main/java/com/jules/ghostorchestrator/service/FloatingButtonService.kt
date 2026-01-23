@@ -21,6 +21,7 @@ import android.graphics.drawable.RippleDrawable
 import android.content.res.ColorStateList
 import android.animation.ValueAnimator
 import android.view.animation.DecelerateInterpolator
+import android.view.animation.OvershootInterpolator
 import timber.log.Timber
 import kotlin.math.abs
 
@@ -70,6 +71,11 @@ class FloatingButtonService : Service() {
 
             elevation = 12f // Visual depth
             stateListAnimator = null // Remove default button shadow logic to let elevation work
+
+            // Palette UX: Initial state for Pop-in animation
+            scaleX = 0f
+            scaleY = 0f
+            alpha = 0f
             // End Palette UX Improvements
 
             setTextColor(Color.WHITE)
@@ -185,6 +191,16 @@ class FloatingButtonService : Service() {
 
         try {
             windowManager?.addView(floatingButton, params)
+            // Palette UX: Pop-in animation
+            floatingButton?.post {
+                floatingButton?.animate()
+                    ?.scaleX(1f)
+                    ?.scaleY(1f)
+                    ?.alpha(1f)
+                    ?.setInterpolator(OvershootInterpolator())
+                    ?.setDuration(300)
+                    ?.start()
+            }
         } catch (e: Exception) {
             Timber.e(e, "Failed to add floating button")
             Toast.makeText(this, "⚠️ Overlay permission required!", Toast.LENGTH_LONG).show()
