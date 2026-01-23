@@ -2,6 +2,7 @@ package com.jules.ghostorchestrator.utils
 
 import android.view.accessibility.AccessibilityNodeInfo
 import timber.log.Timber
+import java.util.ArrayDeque
 
 object NodeScanner {
     fun findNodeByHeuristics(
@@ -109,7 +110,8 @@ object NodeScanner {
     /**
      * Finds the last text node in the tree (visual order) that matches the predicate.
      * Optimized to avoid allocating a list of all text nodes.
-     * Traverses children in reverse order (N-1 downTo 0) then checks self.
+     * Uses Iterative Reverse Post-Order Traversal (Children N-1..0, then Root)
+     * via an explicit Stack to prevent StackOverflow on deep trees and reduce overhead.
      */
     fun findLastText(
         root: AccessibilityNodeInfo?,
@@ -120,21 +122,60 @@ object NodeScanner {
         // Security: Do not scrape password fields
         if (root.isPassword) return null
 
-        // Reverse traversal: Children last to first
-        for (i in root.childCount - 1 downTo 0) {
-            val child = root.getChild(i)
-            if (child != null) {
-                val result = findLastText(child, predicate)
-                // We're just extracting text, so we can always recycle the child node
-                child.recycle()
-                if (result != null) return result
-            }
-        }
+        val nodeStack = ArrayDeque<AccessibilityNodeInfo>()
+        val indexStack = ArrayDeque<Int>()
 
-        // Check self last
-        val text = root.text
-        if (!text.isNullOrEmpty() && predicate(text)) {
-            return text.toString()
+        nodeStack.push(root)
+        indexStack.push(root.childCount - 1)
+
+        try {
+            while (!nodeStack.isEmpty()) {
+                // Peek current node and child index
+                val currentNode = nodeStack.peek()!!
+                val childIndex = indexStack.pop()
+
+                if (childIndex >= 0) {
+                    // We still have children to visit for this node.
+                    // Push the next index (childIndex - 1) back for the NEXT time we visit this node.
+                    indexStack.push(childIndex - 1)
+
+                    // Process the child at childIndex (Reverse order: N-1 first)
+                    val child = currentNode.getChild(childIndex)
+                    if (child != null) {
+                        // Check security for child
+                        if (child.isPassword) {
+                            child.recycle()
+                        } else {
+                            // Push child to stack to visit its subtree
+                            nodeStack.push(child)
+                            indexStack.push(child.childCount - 1)
+                        }
+                    }
+                } else {
+                    // All children visited (or no children). Now process currentNode (Post-Order).
+                    // We already popped the index (-1), so just pop the node.
+                    nodeStack.pop()
+
+                    val text = currentNode.text
+                    // Optimization: Avoid toString() allocation by using CharSequence directly in predicate
+                    if (!text.isNullOrEmpty() && predicate(text)) {
+                        val result = text.toString()
+                        if (currentNode !== root) currentNode.recycle()
+                        return result
+                    }
+
+                    // Done with this node
+                    if (currentNode !== root) {
+                        currentNode.recycle()
+                    }
+                }
+            }
+        } finally {
+            // Cleanup: Recycle any remaining nodes in the stack
+            while (!nodeStack.isEmpty()) {
+                val node = nodeStack.pop()
+                if (node !== root) node.recycle()
+            }
         }
 
         return null
