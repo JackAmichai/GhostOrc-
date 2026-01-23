@@ -9,3 +9,7 @@
 ## 2024-05-25 - Polling vs Fixed Delay in Automation
 **Learning:** Replacing fixed `delay()` with polling (`waitForResult`) significantly improves automation speed. However, polling `rootInActiveWindow` requires strict `recycle()` calls inside the loop to avoid rapid memory exhaustion (O(N) allocations per second).
 **Action:** Prefer polling for UI state changes, but always ensure resource cleanup (recycle) happens in every iteration of the loop.
+
+## 2024-05-26 - Zero-Allocation Polling
+**Learning:** High-frequency polling loops (200-500ms) that involve tree traversals can generate significant garbage if auxiliary structures (Stacks/Queues) are allocated on every iteration. Pre-allocating and reusing these structures avoids thousands of short-lived objects over the course of a test.
+**Action:** Lift allocation of temporary traversal structures (like `ArrayDeque`) out of the polling loop and pass them as reusable buffers.
