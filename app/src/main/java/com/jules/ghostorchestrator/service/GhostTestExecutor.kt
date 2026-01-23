@@ -27,7 +27,7 @@ class GhostTestExecutor(
             try {
                 try {
                     // Step 1: Launch ChatGPT
-                val launchIntent = context.packageManager.getLaunchIntentForPackage("com.openai.chatgpt")
+                val launchIntent = context.packageManager.getLaunchIntentForPackage(AIAppRegistry.CHATGPT.PACKAGE_NAME)
                 if (launchIntent == null) {
                     showToast("❌ ChatGPT app not found")
                     return@launch
@@ -41,7 +41,8 @@ class GhostTestExecutor(
                 val inputNode = findNodeWithTimeout(
                     hints = AIAppRegistry.CHATGPT.inputHints,
                     checkEditable = true,
-                    timeoutMs = launchTimeout
+                    timeoutMs = launchTimeout,
+                    expectedPackage = AIAppRegistry.CHATGPT.PACKAGE_NAME
                 )
 
                 if (inputNode == null) {
@@ -66,7 +67,8 @@ class GhostTestExecutor(
                 val sendNode = findNodeWithTimeout(
                     hints = AIAppRegistry.CHATGPT.sendButtonHints,
                     checkClickable = true,
-                    timeoutMs = 5000
+                    timeoutMs = 5000,
+                    expectedPackage = AIAppRegistry.CHATGPT.PACKAGE_NAME
                 )
 
                 if (sendNode == null) {
@@ -100,6 +102,12 @@ class GhostTestExecutor(
 
                 val lastResponse = waitForResult(timeoutMs = maxWaitTime) {
                     val root = accessibilityService.rootInActiveWindow ?: return@waitForResult null
+
+                    // Sentinel Security: Verify package name to prevent Confused Deputy attacks
+                    if (root.packageName?.toString() != AIAppRegistry.CHATGPT.PACKAGE_NAME) {
+                        root.recycle()
+                        return@waitForResult null
+                    }
 
                     // Optimization: Use findLastText to avoid scraping entire tree into a list
                     // This reduces memory pressure and returns as soon as the last match is found
@@ -153,11 +161,19 @@ class GhostTestExecutor(
         hints: List<String>,
         checkEditable: Boolean = false,
         checkClickable: Boolean = false,
-        timeoutMs: Long = 5000
+        timeoutMs: Long = 5000,
+        expectedPackage: String? = null
     ): AccessibilityNodeInfo? {
         // ⚡ Bolt Optimization: Poll every 200ms instead of fixed delays to match UI speed
         return waitForResult(timeoutMs, checkIntervalMs = 200) {
             val root = accessibilityService.rootInActiveWindow ?: return@waitForResult null
+
+            // Sentinel Security: Verify package name to prevent Confused Deputy attacks
+            if (expectedPackage != null && root.packageName?.toString() != expectedPackage) {
+                root.recycle()
+                return@waitForResult null
+            }
+
             val node = NodeScanner.findNodeByHeuristics(
                 root = root,
                 hints = hints,
