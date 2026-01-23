@@ -67,23 +67,39 @@ class MainActivity : AppCompatActivity() {
             tvAccessibilityStatus.text = getString(R.string.accessibility_enabled)
             tvAccessibilityStatus.setTextColor(getColor(R.color.green_success))
             btnEnableAccessibility.isEnabled = false
+            // Palette UX: Visual confirmation and explicit a11y description
+            btnEnableAccessibility.text = "${getString(R.string.enable_accessibility)} ✅"
+            btnEnableAccessibility.contentDescription = getString(R.string.desc_accessibility_granted)
         } else {
             tvAccessibilityStatus.text = getString(R.string.accessibility_disabled)
             tvAccessibilityStatus.setTextColor(getColor(R.color.red_error))
             btnEnableAccessibility.isEnabled = true
+            btnEnableAccessibility.text = getString(R.string.enable_accessibility)
+            btnEnableAccessibility.contentDescription = getString(R.string.desc_enable_accessibility)
         }
 
         if (isOverlayEnabled) {
             tvOverlayStatus.text = getString(R.string.overlay_enabled)
             tvOverlayStatus.setTextColor(getColor(R.color.green_success))
             btnEnableOverlay.isEnabled = false
+            // Palette UX: Visual confirmation and explicit a11y description
+            btnEnableOverlay.text = "${getString(R.string.enable_overlay)} ✅"
+            btnEnableOverlay.contentDescription = getString(R.string.desc_overlay_granted)
         } else {
             tvOverlayStatus.text = getString(R.string.overlay_disabled)
             tvOverlayStatus.setTextColor(getColor(R.color.red_error))
             btnEnableOverlay.isEnabled = true
+            btnEnableOverlay.text = getString(R.string.enable_overlay)
+            btnEnableOverlay.contentDescription = getString(R.string.desc_enable_overlay)
         }
 
-        btnStartService.isEnabled = isAccessibilityEnabled && isOverlayEnabled
+        val canStart = isAccessibilityEnabled && isOverlayEnabled
+        btnStartService.isEnabled = canStart
+        btnStartService.contentDescription = if (canStart) {
+            getString(R.string.desc_start_service)
+        } else {
+            getString(R.string.desc_start_service_disabled)
+        }
     }
 
     private fun isAccessibilityServiceEnabled(): Boolean {

@@ -17,3 +17,7 @@
 ## 2026-02-18 - Visualizing Error States in Floating UI
 **Learning:** Users often misinterpret the completion of an action as a success if the feedback is generic. For floating buttons that trigger background processes, explicitly differentiating between "Success" (Green/Check) and "Failure" (Red/X) is critical for trust.
 **Action:** Use `backgroundTintList` (with `minSdk` checks) to color-code the state of floating action buttons, ensuring the color change is accompanied by an icon change and accessibility announcement for redundant coding.
+
+## 2026-10-24 - Emoji Status Indicators
+**Learning:** In the absence of drawable resources or complex state lists, appending emojis (like ✅) to standard button text provides an immediate, universally understood visual indicator of success/completion without custom views.
+**Action:** When working in resource-constrained environments or preventing asset bloat, use Unicode emojis in text strings for status indicators, ensuring to pair them with descriptive `contentDescription` for accessibility.
