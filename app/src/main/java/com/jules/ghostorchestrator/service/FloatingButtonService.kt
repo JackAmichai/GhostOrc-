@@ -21,6 +21,7 @@ import android.graphics.drawable.RippleDrawable
 import android.content.res.ColorStateList
 import android.animation.ValueAnimator
 import android.view.animation.DecelerateInterpolator
+import android.view.animation.OvershootInterpolator
 import timber.log.Timber
 import kotlin.math.abs
 
@@ -185,6 +186,19 @@ class FloatingButtonService : Service() {
 
         try {
             windowManager?.addView(floatingButton, params)
+            // Palette UX: Pop-in animation
+            floatingButton?.apply {
+                alpha = 0f
+                scaleX = 0f
+                scaleY = 0f
+                animate()
+                    .alpha(1f)
+                    .scaleX(1f)
+                    .scaleY(1f)
+                    .setInterpolator(OvershootInterpolator())
+                    .setDuration(300)
+                    .start()
+            }
         } catch (e: Exception) {
             Timber.e(e, "Failed to add floating button")
             Toast.makeText(this, "⚠️ Overlay permission required!", Toast.LENGTH_LONG).show()
@@ -205,7 +219,7 @@ class FloatingButtonService : Service() {
 
     private fun onFloatingButtonClick() {
         // UX: Show loading state
-        floatingButton?.apply {
+        (floatingButton as? Button)?.apply {
             text = "⏳"
             isEnabled = false
             alpha = 0.7f
@@ -222,7 +236,7 @@ class FloatingButtonService : Service() {
             Toast.makeText(this, "⚠️ Enable Accessibility Service in Settings first!", Toast.LENGTH_LONG).show()
 
             // Reset button state immediately since we aren't starting
-            floatingButton?.apply {
+            (floatingButton as? Button)?.apply {
                 text = "👻"
                 isEnabled = true
                 alpha = 1.0f
@@ -243,7 +257,7 @@ class FloatingButtonService : Service() {
             onResult = null,
             onComplete = { success ->
                 // UX: Show success/failure state briefly before resetting
-                floatingButton?.apply {
+                (floatingButton as? Button)?.apply {
                     alpha = 1.0f
                     if (success) {
                         text = "✅"
@@ -264,7 +278,7 @@ class FloatingButtonService : Service() {
 
                 // Delay resetting to idle state
                 floatingButton?.postDelayed({
-                    floatingButton?.apply {
+                    (floatingButton as? Button)?.apply {
                         text = "👻"
                         isEnabled = true
                         contentDescription = "Trigger Ghost Test"

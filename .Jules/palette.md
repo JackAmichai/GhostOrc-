@@ -21,3 +21,7 @@
 ## 2026-10-24 - Emoji Status Indicators
 **Learning:** In the absence of drawable resources or complex state lists, appending emojis (like ✅) to standard button text provides an immediate, universally understood visual indicator of success/completion without custom views.
 **Action:** When working in resource-constrained environments or preventing asset bloat, use Unicode emojis in text strings for status indicators, ensuring to pair them with descriptive `contentDescription` for accessibility.
+
+## 2026-10-25 - Entrance Animations for Overlays
+**Learning:** Floating overlays can feel jarring when they abruptly appear on screen. A simple entrance animation (like a pop-in) establishes the element's presence more naturally and delightfully.
+**Action:** Use interpolators like `OvershootInterpolator` when adding floating views to the WindowManager to create a playful, polished entry effect.
