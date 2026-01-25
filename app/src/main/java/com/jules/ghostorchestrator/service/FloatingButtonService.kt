@@ -30,7 +30,7 @@ import kotlin.math.abs
 class FloatingButtonService : Service() {
 
     private var windowManager: WindowManager? = null
-    private var floatingButton: View? = null
+    private var floatingButton: Button? = null
 
     override fun onBind(intent: Intent): IBinder? {
         return null
@@ -43,6 +43,8 @@ class FloatingButtonService : Service() {
 
         // Create the button
         floatingButton = Button(this).apply {
+            // SENTINEL: Prevent Tapjacking attacks by ignoring touches when obscured
+            filterTouchesWhenObscured = true
             text = "👻"
             textSize = 24f
             contentDescription = "Trigger Ghost Test"
