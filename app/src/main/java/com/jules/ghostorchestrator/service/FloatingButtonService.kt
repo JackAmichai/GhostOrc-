@@ -21,6 +21,7 @@ import android.graphics.drawable.RippleDrawable
 import android.content.res.ColorStateList
 import android.animation.ValueAnimator
 import android.view.animation.DecelerateInterpolator
+import android.view.animation.OvershootInterpolator
 import timber.log.Timber
 import kotlin.math.abs
 
@@ -30,7 +31,7 @@ import kotlin.math.abs
 class FloatingButtonService : Service() {
 
     private var windowManager: WindowManager? = null
-    private var floatingButton: View? = null
+    private var floatingButton: Button? = null
 
     override fun onBind(intent: Intent): IBinder? {
         return null
@@ -46,6 +47,12 @@ class FloatingButtonService : Service() {
             text = "👻"
             textSize = 24f
             contentDescription = "Trigger Ghost Test"
+
+            // Palette UX: Initialize invisible for pop-in animation
+            scaleX = 0f
+            scaleY = 0f
+            alpha = 0f
+
             // Start Palette UX Improvements
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 tooltipText = "Trigger Ghost Test" // Helper text on long press/hover
@@ -185,6 +192,16 @@ class FloatingButtonService : Service() {
 
         try {
             windowManager?.addView(floatingButton, params)
+
+            // Palette UX: Pop-in animation
+            floatingButton?.animate()
+                ?.scaleX(1f)
+                ?.scaleY(1f)
+                ?.alpha(1f)
+                ?.setDuration(300)
+                ?.setInterpolator(OvershootInterpolator())
+                ?.start()
+
         } catch (e: Exception) {
             Timber.e(e, "Failed to add floating button")
             Toast.makeText(this, "⚠️ Overlay permission required!", Toast.LENGTH_LONG).show()
