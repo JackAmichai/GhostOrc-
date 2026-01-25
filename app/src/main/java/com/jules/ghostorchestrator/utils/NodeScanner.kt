@@ -117,13 +117,22 @@ object NodeScanner {
         root: AccessibilityNodeInfo?,
         predicate: (CharSequence) -> Boolean
     ): String? {
+        return findLastText(root, predicate, ArrayDeque(), ArrayDeque())
+    }
+
+    fun findLastText(
+        root: AccessibilityNodeInfo?,
+        predicate: (CharSequence) -> Boolean,
+        nodeStack: ArrayDeque<AccessibilityNodeInfo>,
+        indexStack: ArrayDeque<Int>
+    ): String? {
         if (root == null) return null
 
         // Security: Do not scrape password fields
         if (root.isPassword) return null
 
-        val nodeStack = ArrayDeque<AccessibilityNodeInfo>()
-        val indexStack = ArrayDeque<Int>()
+        nodeStack.clear()
+        indexStack.clear()
 
         nodeStack.push(root)
         indexStack.push(root.childCount - 1)
@@ -176,6 +185,7 @@ object NodeScanner {
                 val node = nodeStack.pop()
                 if (node !== root) node.recycle()
             }
+            indexStack.clear()
         }
 
         return null
