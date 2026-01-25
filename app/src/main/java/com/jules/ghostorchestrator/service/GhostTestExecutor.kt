@@ -100,6 +100,10 @@ class GhostTestExecutor(
                     text.length > 10 && !testMessage.contentEquals(text)
                 }
 
+                // Optimization: Pre-allocate stacks to avoid repeated allocation in the polling loop
+                val nodeStack = java.util.ArrayDeque<AccessibilityNodeInfo>()
+                val indexStack = java.util.ArrayDeque<Int>()
+
                 val lastResponse = waitForResult(timeoutMs = maxWaitTime) {
                     val root = accessibilityService.rootInActiveWindow ?: return@waitForResult null
 
@@ -111,7 +115,7 @@ class GhostTestExecutor(
 
                     // Optimization: Use findLastText to avoid scraping entire tree into a list
                     // This reduces memory pressure and returns as soon as the last match is found
-                    val found = NodeScanner.findLastText(root, responsePredicate)
+                    val found = NodeScanner.findLastText(root, responsePredicate, nodeStack, indexStack)
 
                     // Memory Leak Prevention: Must recycle root node after every poll iteration
                     root.recycle()
