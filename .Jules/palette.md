@@ -25,3 +25,7 @@
 ## 2026-10-25 - Entry Animations for Overlays
 **Learning:** Overlay elements that appear instantly can feel jarring and intrusive, breaking the user's flow.
 **Action:** Use an `OvershootInterpolator` with a scale/alpha animation (pop-in) when adding overlays to `WindowManager` to make them feel like they are emerging naturally from the interface.
+
+## 2026-10-26 - Pulse & Haptics for Floating Loading States
+**Learning:** Static loading emojis on floating buttons (like "⏳") are subtle and can be missed. A gentle "breathing" (pulse) animation combined with haptic feedback on completion creates a much more tangible sense of "work being done" and "task finished".
+**Action:** Use repeating `ObjectAnimator` (scale 1.0 -> 1.1) for loading states on overlay views. Pair completion events with `HapticFeedbackConstants.CONFIRM/REJECT` for non-visual confirmation.
