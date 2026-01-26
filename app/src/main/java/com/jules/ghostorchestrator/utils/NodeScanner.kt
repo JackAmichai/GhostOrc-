@@ -10,7 +10,9 @@ object NodeScanner {
         hints: List<String>,
         checkEditable: Boolean = false,
         checkClickable: Boolean = false,
-        maxDepth: Int = 100
+        maxDepth: Int = 100,
+        nodeStack: ArrayDeque<AccessibilityNodeInfo> = ArrayDeque(),
+        depthStack: ArrayDeque<Int> = ArrayDeque()
     ): AccessibilityNodeInfo? {
         // Optimization: Use findAccessibilityNodeInfosByText to avoid heavy recursion/IPC
         // This is significantly faster as it offloads the search to the system/remote process.
@@ -46,54 +48,88 @@ object NodeScanner {
         }
 
         // Fallback: If API search didn't find it (e.g. text is in contentDescription but API only checks text),
-        // try manual recursive traversal.
-        return findNodeRecursive(root, hints, checkEditable, checkClickable, 0, maxDepth)
+        // try manual iterative traversal using the provided stacks.
+        return findNodeIterative(root, hints, checkEditable, checkClickable, maxDepth, nodeStack, depthStack)
     }
 
-    private fun findNodeRecursive(
-        node: AccessibilityNodeInfo?,
+    private fun findNodeIterative(
+        root: AccessibilityNodeInfo?,
         hints: List<String>,
         checkEditable: Boolean,
         checkClickable: Boolean,
-        depth: Int,
-        maxDepth: Int
+        maxDepth: Int,
+        nodeStack: ArrayDeque<AccessibilityNodeInfo>,
+        depthStack: ArrayDeque<Int>
     ): AccessibilityNodeInfo? {
-        if (node == null || depth > maxDepth) return null
+        if (root == null) return null
 
-        // Check current node
-        // Optimization: Check structural constraints first to avoid expensive text operations
-        var meetsConstraints = true
-        if (checkEditable && !node.isEditable) meetsConstraints = false
-        if (checkClickable && !node.isClickable) meetsConstraints = false
+        // Ensure stacks are clean before starting
+        nodeStack.clear()
+        depthStack.clear()
 
-        if (meetsConstraints) {
-            val text = node.text
-            val contentDesc = node.contentDescription
-            // Optimization: Avoid toString() allocation by using CharSequence directly
-            val matchesHint = hints.any { hint ->
-                // Security: Do not match against text if it's a password field
-                (text != null && !node.isPassword && text.contains(hint, ignoreCase = true)) ||
-                (contentDesc != null && contentDesc.contains(hint, ignoreCase = true))
-            }
-            if (matchesHint) return node
-        }
+        nodeStack.push(root)
+        depthStack.push(0)
 
-        for (i in 0 until node.childCount) {
-            val child = node.getChild(i)
-            if (child == null) continue
-            val result = findNodeRecursive(child, hints, checkEditable, checkClickable, depth + 1, maxDepth)
-            if (result != null) {
-                // If we found a result deep in the tree, we must return it.
-                // However, we must recycle the current 'child' (intermediate node)
-                // UNLESS 'child' IS the result itself.
-                if (result != child) {
-                    child.recycle()
+        try {
+            while (!nodeStack.isEmpty()) {
+                val currentNode = nodeStack.pop()
+                val currentDepth = depthStack.pop()
+
+                if (currentDepth > maxDepth) {
+                    if (currentNode !== root) currentNode.recycle()
+                    continue
                 }
-                return result
+
+                // Check constraints
+                var meetsConstraints = true
+                if (checkEditable && !currentNode.isEditable) meetsConstraints = false
+                if (checkClickable && !currentNode.isClickable) meetsConstraints = false
+
+                if (meetsConstraints) {
+                    val text = currentNode.text
+                    val contentDesc = currentNode.contentDescription
+                    // Optimization: Avoid toString() allocation by using CharSequence directly
+                    val matchesHint = hints.any { hint ->
+                        // Security: Do not match against text if it's a password field
+                        (text != null && !currentNode.isPassword && text.contains(hint, ignoreCase = true)) ||
+                                (contentDesc != null && contentDesc.contains(hint, ignoreCase = true))
+                    }
+
+                    if (matchesHint) {
+                        // Found it!
+                        // Recycle all other nodes in the stack
+                        while (!nodeStack.isEmpty()) {
+                            val node = nodeStack.pop()
+                            if (node !== root) node.recycle()
+                        }
+                        return currentNode
+                    }
+                }
+
+                // Push children in reverse order to traverse child 0 first (preserving DFS order)
+                val childCount = currentNode.childCount
+                for (i in childCount - 1 downTo 0) {
+                    val child = currentNode.getChild(i)
+                    if (child != null) {
+                        nodeStack.push(child)
+                        depthStack.push(currentDepth + 1)
+                    }
+                }
+
+                // Recycle currentNode if we are done with it and it's not the root
+                if (currentNode !== root) {
+                    currentNode.recycle()
+                }
             }
-            // Child didn't lead to a match, so we recycle it to prevent memory leaks.
-            child.recycle()
+        } catch (e: Exception) {
+            // Cleanup on error: recycle all nodes in stack
+            while (!nodeStack.isEmpty()) {
+                val node = nodeStack.pop()
+                if (node !== root) node.recycle()
+            }
+            throw e
         }
+
         return null
     }
 
