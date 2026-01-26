@@ -34,3 +34,8 @@
 **Vulnerability:** Automation logic in `GhostTestExecutor` interacted with `rootInActiveWindow` without verifying its package name.
 **Learning:** `rootInActiveWindow` returns the active window's root, which can change at any moment (e.g., system dialogs, overlays, or user switching apps). Relying solely on UI structure (heuristics) allows the service to be tricked into interacting with a malicious app that mimics the target.
 **Prevention:** Always verify that `rootInActiveWindow.packageName` matches the expected target package before performing any actions or scraping data.
+
+## 2024-10-26 - Tapjacking Vulnerability in Overlays
+**Vulnerability:** `FloatingButtonService` created a system overlay (`TYPE_APPLICATION_OVERLAY`) without `filterTouchesWhenObscured = true`.
+**Learning:** System alert windows float above other apps. Without touch filtering, a malicious app can overlay a translucent or invisible view on top of the button to intercept touches or trick the user into clicking the button (Tapjacking).
+**Prevention:** Always enable `filterTouchesWhenObscured = true` for any interactive view added via `WindowManager` as an overlay.
