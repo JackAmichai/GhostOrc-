@@ -140,7 +140,8 @@ class GhostTestExecutor(
                 } catch (e: Exception) {
                     Timber.e(e, "Ghost Test Failed")
                     withContext(Dispatchers.Main) {
-                        Toast.makeText(context, "CRASH: ${e.message}", Toast.LENGTH_LONG).show()
+                        // SENTINEL: Avoid leaking exception details (PII, paths) to UI. Check logs for details.
+                        Toast.makeText(context, "Ghost Test failed. Check logs.", Toast.LENGTH_LONG).show()
                     }
                 }
             } finally {
