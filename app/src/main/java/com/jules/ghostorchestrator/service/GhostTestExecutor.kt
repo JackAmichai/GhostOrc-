@@ -24,6 +24,10 @@ class GhostTestExecutor(
     fun executeGhostTest() {
         CoroutineScope(Dispatchers.IO).launch {
             var isSuccess = false
+            // ⚡ Bolt Optimization: Reuse stacks for traversal to reduce allocation in polling loop
+            val searchNodeStack = java.util.ArrayDeque<AccessibilityNodeInfo>()
+            val searchDepthStack = java.util.ArrayDeque<Int>()
+
             try {
                 try {
                     // Step 1: Launch ChatGPT
@@ -42,7 +46,9 @@ class GhostTestExecutor(
                     hints = AIAppRegistry.CHATGPT.inputHints,
                     checkEditable = true,
                     timeoutMs = launchTimeout,
-                    expectedPackage = AIAppRegistry.CHATGPT.PACKAGE_NAME
+                    expectedPackage = AIAppRegistry.CHATGPT.PACKAGE_NAME,
+                    nodeStack = searchNodeStack,
+                    depthStack = searchDepthStack
                 )
 
                 if (inputNode == null) {
@@ -68,7 +74,9 @@ class GhostTestExecutor(
                     hints = AIAppRegistry.CHATGPT.sendButtonHints,
                     checkClickable = true,
                     timeoutMs = 5000,
-                    expectedPackage = AIAppRegistry.CHATGPT.PACKAGE_NAME
+                    expectedPackage = AIAppRegistry.CHATGPT.PACKAGE_NAME,
+                    nodeStack = searchNodeStack,
+                    depthStack = searchDepthStack
                 )
 
                 if (sendNode == null) {
@@ -166,7 +174,9 @@ class GhostTestExecutor(
         checkEditable: Boolean = false,
         checkClickable: Boolean = false,
         timeoutMs: Long = 5000,
-        expectedPackage: String? = null
+        expectedPackage: String? = null,
+        nodeStack: java.util.ArrayDeque<AccessibilityNodeInfo> = java.util.ArrayDeque(),
+        depthStack: java.util.ArrayDeque<Int> = java.util.ArrayDeque()
     ): AccessibilityNodeInfo? {
         // ⚡ Bolt Optimization: Poll every 200ms instead of fixed delays to match UI speed
         return waitForResult(timeoutMs, checkIntervalMs = 200) {
@@ -182,7 +192,9 @@ class GhostTestExecutor(
                 root = root,
                 hints = hints,
                 checkEditable = checkEditable,
-                checkClickable = checkClickable
+                checkClickable = checkClickable,
+                nodeStack = nodeStack,
+                depthStack = depthStack
             )
 
             if (node == null) {
