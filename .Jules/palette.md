@@ -25,3 +25,7 @@
 ## 2026-10-25 - Entry Animations for Overlays
 **Learning:** Overlay elements that appear instantly can feel jarring and intrusive, breaking the user's flow.
 **Action:** Use an `OvershootInterpolator` with a scale/alpha animation (pop-in) when adding overlays to `WindowManager` to make them feel like they are emerging naturally from the interface.
+
+## 2026-10-26 - Loading State Feedback
+**Learning:** Static icons (like ⏳) are insufficient for indicating active processing in floating overlays.
+**Action:** Use a continuous animation (like a breathing/pulsing scale effect) to reassure the user that the background process is still alive and working.

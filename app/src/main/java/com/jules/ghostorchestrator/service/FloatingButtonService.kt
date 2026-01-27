@@ -20,6 +20,9 @@ import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
 import android.content.res.ColorStateList
 import android.animation.ValueAnimator
+import android.animation.ObjectAnimator
+import android.animation.PropertyValuesHolder
+import android.view.animation.AccelerateDecelerateInterpolator
 import android.view.animation.DecelerateInterpolator
 import android.view.animation.OvershootInterpolator
 import timber.log.Timber
@@ -32,6 +35,7 @@ class FloatingButtonService : Service() {
 
     private var windowManager: WindowManager? = null
     private var floatingButton: Button? = null
+    private var pulseAnimator: ObjectAnimator? = null
 
     override fun onBind(intent: Intent): IBinder? {
         return null
@@ -232,6 +236,23 @@ class FloatingButtonService : Service() {
             contentDescription = "Running Ghost Test..."
             announceForAccessibility("Running Ghost Test...")
         }
+
+        // Palette UX: Start pulsing animation
+        pulseAnimator?.cancel()
+        floatingButton?.let { btn ->
+            pulseAnimator = ObjectAnimator.ofPropertyValuesHolder(
+                btn,
+                PropertyValuesHolder.ofFloat(View.SCALE_X, 1.1f),
+                PropertyValuesHolder.ofFloat(View.SCALE_Y, 1.1f)
+            ).apply {
+                duration = 600
+                repeatCount = ObjectAnimator.INFINITE
+                repeatMode = ObjectAnimator.REVERSE
+                interpolator = AccelerateDecelerateInterpolator()
+                start()
+            }
+        }
+
         triggerGhostTest()
     }
 
@@ -262,6 +283,12 @@ class FloatingButtonService : Service() {
             accessibilityService = service,
             onResult = null,
             onComplete = { success ->
+                // Palette UX: Stop pulsing
+                pulseAnimator?.cancel()
+                pulseAnimator = null
+                floatingButton?.scaleX = 1f
+                floatingButton?.scaleY = 1f
+
                 // UX: Show success/failure state briefly before resetting
                 floatingButton?.apply {
                     alpha = 1.0f
