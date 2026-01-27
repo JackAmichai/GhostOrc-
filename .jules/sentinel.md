@@ -39,3 +39,13 @@
 **Vulnerability:** `FloatingButtonService` created a system overlay (`TYPE_APPLICATION_OVERLAY`) without `filterTouchesWhenObscured = true`.
 **Learning:** System alert windows float above other apps. Without touch filtering, a malicious app can overlay a translucent or invisible view on top of the button to intercept touches or trick the user into clicking the button (Tapjacking).
 **Prevention:** Always enable `filterTouchesWhenObscured = true` for any interactive view added via `WindowManager` as an overlay.
+
+## 2024-10-27 - DoS via Unbounded Recursion in Accessibility Traversal
+**Vulnerability:** `NodeScanner.scrapeAllText` used unbounded recursion (`collectText`) to traverse the accessibility tree. A malicious app with a deeply nested view hierarchy could trigger a `StackOverflowError`, crashing the accessibility service (DoS).
+**Learning:** Recursive tree traversal on external input (arbitrary apps) is dangerous. Accessibility services must be robust against hostile UI structures.
+**Prevention:** Use iterative traversal algorithms with explicit stacks (e.g., `ArrayDeque`) instead of recursion for processing accessibility trees.
+
+## 2024-10-27 - Information Leakage in Error Messages
+**Vulnerability:** `GhostTestExecutor` displayed raw exception messages (`e.message`) in user-facing Toasts upon failure.
+**Learning:** Exception messages can contain sensitive internal details (paths, class names, partial data). Displaying them in the UI exposes internal state to the user and potential attackers.
+**Prevention:** Catch exceptions and display generic, safe error messages to the user. Log the full details securely (redacted) for developers.
