@@ -188,25 +188,51 @@ object NodeScanner {
 
     fun scrapeAllText(root: AccessibilityNodeInfo?): List<String> {
         val results = mutableListOf<String>()
-        collectText(root, results)
-        return results
-    }
-
-    private fun collectText(node: AccessibilityNodeInfo?, list: MutableList<String>) {
-        if (node == null) return
+        if (root == null) return results
 
         // Security: Do not scrape password fields
-        if (node.isPassword) return
+        if (root.isPassword) return results
 
-        if (!node.text.isNullOrEmpty()) {
-            list.add(node.text.toString())
-        }
-        for (i in 0 until node.childCount) {
-            val child = node.getChild(i)
-            if (child != null) {
-                collectText(child, list)
-                child.recycle()
+        val nodeStack = ArrayDeque<AccessibilityNodeInfo>()
+        nodeStack.push(root)
+
+        try {
+            while (!nodeStack.isEmpty()) {
+                val node = nodeStack.pop()
+
+                // Security: Do not scrape password fields
+                if (node.isPassword) {
+                    if (node !== root) node.recycle()
+                    continue
+                }
+
+                if (!node.text.isNullOrEmpty()) {
+                    results.add(node.text.toString())
+                }
+
+                // Push children in reverse order so they are popped in natural order (0 first)
+                val count = node.childCount
+                for (i in count - 1 downTo 0) {
+                    val child = node.getChild(i)
+                    if (child != null) {
+                        nodeStack.push(child)
+                    }
+                }
+
+                if (node !== root) {
+                    node.recycle()
+                }
+            }
+        } catch (e: Exception) {
+            Timber.e(e, "Error scraping text")
+        } finally {
+            // Cleanup: Recycle any remaining nodes in the stack
+            while (!nodeStack.isEmpty()) {
+                val node = nodeStack.pop()
+                if (node !== root) node.recycle()
             }
         }
+
+        return results
     }
 }
