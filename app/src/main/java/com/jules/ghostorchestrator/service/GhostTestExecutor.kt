@@ -168,6 +168,10 @@ class GhostTestExecutor(
         timeoutMs: Long = 5000,
         expectedPackage: String? = null
     ): AccessibilityNodeInfo? {
+        // ⚡ Bolt Optimization: Reuse stacks for traversal to reduce allocation in polling loop
+        val nodeStack = java.util.ArrayDeque<AccessibilityNodeInfo>()
+        val depthStack = java.util.ArrayDeque<Int>()
+
         // ⚡ Bolt Optimization: Poll every 200ms instead of fixed delays to match UI speed
         return waitForResult(timeoutMs, checkIntervalMs = 200) {
             val root = accessibilityService.rootInActiveWindow ?: return@waitForResult null
@@ -182,7 +186,9 @@ class GhostTestExecutor(
                 root = root,
                 hints = hints,
                 checkEditable = checkEditable,
-                checkClickable = checkClickable
+                checkClickable = checkClickable,
+                nodeStack = nodeStack,
+                depthStack = depthStack
             )
 
             if (node == null) {

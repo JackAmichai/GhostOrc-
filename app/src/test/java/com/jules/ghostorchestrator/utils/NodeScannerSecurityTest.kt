@@ -3,7 +3,9 @@ package com.jules.ghostorchestrator.utils
 import android.view.accessibility.AccessibilityNodeInfo
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import org.junit.runner.RunWith
 import org.mockito.Mockito.*
+import org.robolectric.RobolectricTestRunner
 
 class NodeScannerSecurityTest {
 
@@ -56,9 +58,9 @@ class NodeScannerSecurityTest {
         `when`(passwordChild.childCount).thenReturn(0)
 
         // Act
-        val result = NodeScanner.findLastText(root) { text ->
+        val result = NodeScanner.findLastText(root, { text ->
             text.toString() == "Secret123"
-        }
+        })
 
         // Assert
         assertEquals(null, result)
