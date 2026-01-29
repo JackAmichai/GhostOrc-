@@ -20,6 +20,8 @@ import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
 import android.content.res.ColorStateList
 import android.animation.ValueAnimator
+import android.animation.ObjectAnimator
+import android.animation.PropertyValuesHolder
 import android.view.animation.DecelerateInterpolator
 import android.view.animation.OvershootInterpolator
 import timber.log.Timber
@@ -32,6 +34,7 @@ class FloatingButtonService : Service() {
 
     private var windowManager: WindowManager? = null
     private var floatingButton: Button? = null
+    private var loadingAnimator: ObjectAnimator? = null
 
     override fun onBind(intent: Intent): IBinder? {
         return null
@@ -213,6 +216,7 @@ class FloatingButtonService : Service() {
 
     override fun onDestroy() {
         super.onDestroy()
+        loadingAnimator?.cancel()
         if (floatingButton != null) {
             try {
                 windowManager?.removeView(floatingButton)
@@ -231,6 +235,18 @@ class FloatingButtonService : Service() {
             alpha = 0.7f
             contentDescription = "Running Ghost Test..."
             announceForAccessibility("Running Ghost Test...")
+
+            // Palette UX: Pulse animation for active waiting state
+            loadingAnimator = ObjectAnimator.ofPropertyValuesHolder(
+                this,
+                PropertyValuesHolder.ofFloat("scaleX", 1.0f, 1.1f),
+                PropertyValuesHolder.ofFloat("scaleY", 1.0f, 1.1f)
+            ).apply {
+                duration = 800
+                repeatCount = ValueAnimator.INFINITE
+                repeatMode = ValueAnimator.REVERSE
+                start()
+            }
         }
         triggerGhostTest()
     }
@@ -248,6 +264,8 @@ class FloatingButtonService : Service() {
                 alpha = 1.0f
                 contentDescription = "Trigger Ghost Test"
             }
+            loadingAnimator?.cancel()
+            loadingAnimator = null
 
             // Open Accessibility Settings directly for the user
             val intent = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
@@ -262,9 +280,14 @@ class FloatingButtonService : Service() {
             accessibilityService = service,
             onResult = null,
             onComplete = { success ->
+                loadingAnimator?.cancel()
+                loadingAnimator = null
+
                 // UX: Show success/failure state briefly before resetting
                 floatingButton?.apply {
                     alpha = 1.0f
+                    scaleX = 1.0f
+                    scaleY = 1.0f
                     if (success) {
                         text = "✅"
                         contentDescription = "Test Completed Successfully"
