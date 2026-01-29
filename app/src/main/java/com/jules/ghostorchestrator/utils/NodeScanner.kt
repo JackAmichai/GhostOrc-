@@ -188,25 +188,42 @@ object NodeScanner {
 
     fun scrapeAllText(root: AccessibilityNodeInfo?): List<String> {
         val results = mutableListOf<String>()
-        collectText(root, results)
-        return results
-    }
-
-    private fun collectText(node: AccessibilityNodeInfo?, list: MutableList<String>) {
-        if (node == null) return
+        if (root == null) return results
 
         // Security: Do not scrape password fields
-        if (node.isPassword) return
+        if (root.isPassword) return results
 
-        if (!node.text.isNullOrEmpty()) {
-            list.add(node.text.toString())
-        }
-        for (i in 0 until node.childCount) {
-            val child = node.getChild(i)
-            if (child != null) {
-                collectText(child, list)
-                child.recycle()
+        // ⚡ Sentinel Security: Use iterative traversal to prevent StackOverflowError (DoS) on deep trees
+        val stack = ArrayDeque<AccessibilityNodeInfo>()
+        stack.push(root)
+
+        while (!stack.isEmpty()) {
+            val node = stack.pop()
+
+            // Process text
+            if (!node.isPassword && !node.text.isNullOrEmpty()) {
+                results.add(node.text.toString())
+            }
+
+            // Push children in reverse order so they are processed in order
+            val childCount = node.childCount
+            for (i in (childCount - 1) downTo 0) {
+                val child = node.getChild(i)
+                if (child != null) {
+                    if (child.isPassword) {
+                        // Security: Recycle immediately and don't traverse
+                        child.recycle()
+                    } else {
+                        stack.push(child)
+                    }
+                }
+            }
+
+            // Recycle node if it is not the root (caller owns root)
+            if (node !== root) {
+                node.recycle()
             }
         }
+        return results
     }
 }
