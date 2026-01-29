@@ -117,7 +117,7 @@ object NodeScanner {
         root: AccessibilityNodeInfo?,
         predicate: (CharSequence) -> Boolean,
         nodeStack: ArrayDeque<AccessibilityNodeInfo> = ArrayDeque(),
-        indexStack: ArrayDeque<Int> = ArrayDeque()
+        indexStack: IntStack = IntStack()
     ): String? {
         if (root == null) return null
 
@@ -208,5 +208,37 @@ object NodeScanner {
                 child.recycle()
             }
         }
+    }
+
+    /**
+     * A primitive int stack to avoid Integer object allocation/boxing.
+     */
+    class IntStack(initialCapacity: Int = 50) {
+        private var data = IntArray(initialCapacity)
+        var size = 0
+            private set
+
+        fun push(value: Int) {
+            if (size >= data.size) {
+                val newData = IntArray(data.size * 2)
+                System.arraycopy(data, 0, newData, 0, data.size)
+                data = newData
+            }
+            data[size++] = value
+        }
+
+        fun pop(): Int {
+            if (size == 0) throw java.util.NoSuchElementException()
+            return data[--size]
+        }
+
+        fun peek(): Int {
+            if (size == 0) throw java.util.NoSuchElementException()
+            return data[size - 1]
+        }
+
+        fun isEmpty() = size == 0
+
+        fun clear() { size = 0 }
     }
 }
