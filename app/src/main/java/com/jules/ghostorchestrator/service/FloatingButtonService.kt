@@ -19,6 +19,8 @@ import android.widget.Toast
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
 import android.content.res.ColorStateList
+import android.animation.ObjectAnimator
+import android.animation.PropertyValuesHolder
 import android.animation.ValueAnimator
 import android.view.animation.DecelerateInterpolator
 import android.view.animation.OvershootInterpolator
@@ -32,6 +34,7 @@ class FloatingButtonService : Service() {
 
     private var windowManager: WindowManager? = null
     private var floatingButton: Button? = null
+    private var pulseAnimator: ObjectAnimator? = null
 
     override fun onBind(intent: Intent): IBinder? {
         return null
@@ -213,6 +216,7 @@ class FloatingButtonService : Service() {
 
     override fun onDestroy() {
         super.onDestroy()
+        stopPulseAnimation(resetScale = false)
         if (floatingButton != null) {
             try {
                 windowManager?.removeView(floatingButton)
@@ -228,11 +232,33 @@ class FloatingButtonService : Service() {
         floatingButton?.apply {
             text = "⏳"
             isEnabled = false
-            alpha = 0.7f
+            alpha = 0.9f
             contentDescription = "Running Ghost Test..."
             announceForAccessibility("Running Ghost Test...")
         }
+        startPulseAnimation()
         triggerGhostTest()
+    }
+
+    private fun startPulseAnimation() {
+        floatingButton?.let { btn ->
+            val scaleX = PropertyValuesHolder.ofFloat("scaleX", 1.1f)
+            val scaleY = PropertyValuesHolder.ofFloat("scaleY", 1.1f)
+            pulseAnimator = ObjectAnimator.ofPropertyValuesHolder(btn, scaleX, scaleY).apply {
+                duration = 800
+                repeatCount = ValueAnimator.INFINITE
+                repeatMode = ValueAnimator.REVERSE
+                start()
+            }
+        }
+    }
+
+    private fun stopPulseAnimation(resetScale: Boolean = true) {
+        pulseAnimator?.cancel()
+        pulseAnimator = null
+        if (resetScale) {
+            floatingButton?.animate()?.scaleX(1f)?.scaleY(1f)?.setDuration(200)?.start()
+        }
     }
 
     private fun triggerGhostTest() {
@@ -262,6 +288,7 @@ class FloatingButtonService : Service() {
             accessibilityService = service,
             onResult = null,
             onComplete = { success ->
+                stopPulseAnimation()
                 // UX: Show success/failure state briefly before resetting
                 floatingButton?.apply {
                     alpha = 1.0f
