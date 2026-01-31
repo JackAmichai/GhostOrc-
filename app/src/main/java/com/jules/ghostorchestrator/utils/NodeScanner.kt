@@ -188,25 +188,39 @@ object NodeScanner {
 
     fun scrapeAllText(root: AccessibilityNodeInfo?): List<String> {
         val results = mutableListOf<String>()
-        collectText(root, results)
-        return results
-    }
-
-    private fun collectText(node: AccessibilityNodeInfo?, list: MutableList<String>) {
-        if (node == null) return
+        if (root == null) return results
 
         // Security: Do not scrape password fields
-        if (node.isPassword) return
+        if (root.isPassword) return results
 
-        if (!node.text.isNullOrEmpty()) {
-            list.add(node.text.toString())
-        }
-        for (i in 0 until node.childCount) {
-            val child = node.getChild(i)
-            if (child != null) {
-                collectText(child, list)
-                child.recycle()
+        val stack = ArrayDeque<AccessibilityNodeInfo>()
+        stack.push(root)
+
+        while (!stack.isEmpty()) {
+            val node = stack.pop()
+
+            if (!node.text.isNullOrEmpty()) {
+                results.add(node.text.toString())
+            }
+
+            // Push children in reverse order to process them in visual order (first child at top)
+            for (i in (node.childCount - 1) downTo 0) {
+                val child = node.getChild(i)
+                if (child != null) {
+                    // Security: Do not traverse or scrape password fields
+                    if (child.isPassword) {
+                        child.recycle()
+                    } else {
+                        stack.push(child)
+                    }
+                }
+            }
+
+            // Recycle node (unless it is the root passed in)
+            if (node !== root) {
+                node.recycle()
             }
         }
+        return results
     }
 }
