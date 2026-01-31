@@ -117,7 +117,7 @@ object NodeScanner {
         root: AccessibilityNodeInfo?,
         predicate: (CharSequence) -> Boolean,
         nodeStack: ArrayDeque<AccessibilityNodeInfo> = ArrayDeque(),
-        indexStack: ArrayDeque<Int> = ArrayDeque()
+        indexStack: IntStack = IntStack()
     ): String? {
         if (root == null) return null
 
@@ -207,6 +207,32 @@ object NodeScanner {
                 collectText(child, list)
                 child.recycle()
             }
+        }
+    }
+
+    class IntStack(initialCapacity: Int = 16) {
+        private var array = IntArray(initialCapacity)
+        private var head = -1
+
+        fun push(value: Int) {
+            if (head + 1 >= array.size) {
+                val newSize = if (array.size == 0) 16 else array.size * 2
+                val newArray = IntArray(newSize)
+                System.arraycopy(array, 0, newArray, 0, array.size)
+                array = newArray
+            }
+            array[++head] = value
+        }
+
+        fun pop(): Int {
+            if (isEmpty()) throw java.util.NoSuchElementException("Stack is empty")
+            return array[head--]
+        }
+
+        fun isEmpty(): Boolean = head == -1
+
+        fun clear() {
+            head = -1
         }
     }
 }
