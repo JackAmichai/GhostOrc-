@@ -39,3 +39,8 @@
 **Vulnerability:** `FloatingButtonService` created a system overlay (`TYPE_APPLICATION_OVERLAY`) without `filterTouchesWhenObscured = true`.
 **Learning:** System alert windows float above other apps. Without touch filtering, a malicious app can overlay a translucent or invisible view on top of the button to intercept touches or trick the user into clicking the button (Tapjacking).
 **Prevention:** Always enable `filterTouchesWhenObscured = true` for any interactive view added via `WindowManager` as an overlay.
+
+## 2024-10-27 - Exception Leakage in User-Facing Errors
+**Vulnerability:** `GhostTestExecutor` displayed raw exception messages (`e.message`) in UI Toasts.
+**Learning:** Exception messages often contain sensitive details (file paths, library internals, logic states) that should not be exposed to end-users or onlookers.
+**Prevention:** Catch exceptions and display generic, safe error messages to the user (e.g., "An error occurred"). Log the full exception details to secure internal logs (like Timber) for debugging.
