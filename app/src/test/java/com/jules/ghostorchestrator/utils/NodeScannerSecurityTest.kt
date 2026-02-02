@@ -56,9 +56,9 @@ class NodeScannerSecurityTest {
         `when`(passwordChild.childCount).thenReturn(0)
 
         // Act
-        val result = NodeScanner.findLastText(root) { text ->
+        val result = NodeScanner.findLastText(root, predicate = { text ->
             text.toString() == "Secret123"
-        }
+        })
 
         // Assert
         assertEquals(null, result)
