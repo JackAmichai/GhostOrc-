@@ -25,3 +25,7 @@
 ## 2026-10-25 - Entry Animations for Overlays
 **Learning:** Overlay elements that appear instantly can feel jarring and intrusive, breaking the user's flow.
 **Action:** Use an `OvershootInterpolator` with a scale/alpha animation (pop-in) when adding overlays to `WindowManager` to make them feel like they are emerging naturally from the interface.
+
+## 2026-10-26 - Attention-Grabbing Pulses for State Transitions
+**Learning:** When a primary action button transitions from disabled to enabled (e.g., after granting permissions), the user may miss the state change if it's silent. A one-shot "Pulse" animation draws attention to the now-available action, guiding the user to the next step.
+**Action:** Detect state transitions (Disabled -> Enabled) for critical action buttons and trigger a one-shot scale animation (1.1x) to signal readiness.
