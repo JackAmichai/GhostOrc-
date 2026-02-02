@@ -117,7 +117,7 @@ object NodeScanner {
         root: AccessibilityNodeInfo?,
         predicate: (CharSequence) -> Boolean,
         nodeStack: ArrayDeque<AccessibilityNodeInfo> = ArrayDeque(),
-        indexStack: ArrayDeque<Int> = ArrayDeque()
+        indexStack: IntStack = IntStack()
     ): String? {
         if (root == null) return null
 
@@ -188,25 +188,79 @@ object NodeScanner {
 
     fun scrapeAllText(root: AccessibilityNodeInfo?): List<String> {
         val results = mutableListOf<String>()
-        collectText(root, results)
+        if (root == null || root.isPassword) return results
+
+        val nodeStack = ArrayDeque<AccessibilityNodeInfo>()
+        val indexStack = IntStack()
+
+        nodeStack.push(root)
+        indexStack.push(0)
+
+        // Process root text first (Pre-Order)
+        if (!root.text.isNullOrEmpty()) {
+            results.add(root.text.toString())
+        }
+
+        while (!nodeStack.isEmpty()) {
+            val currentNode = nodeStack.peek()!!
+            val childIndex = indexStack.pop()
+
+            if (childIndex < currentNode.childCount) {
+                // Prepare to visit NEXT child after this one returns
+                indexStack.push(childIndex + 1)
+
+                val child = currentNode.getChild(childIndex)
+                if (child != null) {
+                    if (child.isPassword) {
+                        child.recycle()
+                    } else {
+                        // Pre-Order: Add text
+                        if (!child.text.isNullOrEmpty()) {
+                            results.add(child.text.toString())
+                        }
+                        // Recurse down
+                        nodeStack.push(child)
+                        indexStack.push(0)
+                    }
+                }
+            } else {
+                // All children visited
+                val node = nodeStack.pop()
+                if (node !== root) {
+                    node.recycle()
+                }
+            }
+        }
         return results
     }
 
-    private fun collectText(node: AccessibilityNodeInfo?, list: MutableList<String>) {
-        if (node == null) return
+    class IntStack(initialCapacity: Int = 16) {
+        private var data = IntArray(initialCapacity)
+        private var size = 0
 
-        // Security: Do not scrape password fields
-        if (node.isPassword) return
-
-        if (!node.text.isNullOrEmpty()) {
-            list.add(node.text.toString())
-        }
-        for (i in 0 until node.childCount) {
-            val child = node.getChild(i)
-            if (child != null) {
-                collectText(child, list)
-                child.recycle()
+        fun push(value: Int) {
+            if (size >= data.size) {
+                val newData = IntArray(data.size * 2)
+                System.arraycopy(data, 0, newData, 0, data.size)
+                data = newData
             }
+            data[size++] = value
+        }
+
+        fun pop(): Int {
+            if (size == 0) throw java.util.NoSuchElementException("Stack is empty")
+            return data[--size]
+        }
+
+        fun peek(): Int {
+            if (size == 0) throw java.util.NoSuchElementException("Stack is empty")
+            return data[size - 1]
+        }
+
+        fun isEmpty(): Boolean = size == 0
+
+        fun clear() {
+            size = 0
         }
     }
 }
