@@ -102,7 +102,7 @@ class GhostTestExecutor(
 
                 // ⚡ Bolt Optimization: Reuse stacks for traversal to reduce allocation in polling loop
                 val nodeStack = java.util.ArrayDeque<AccessibilityNodeInfo>()
-                val indexStack = java.util.ArrayDeque<Int>()
+                val indexStack = NodeScanner.IntStack()
 
                 val lastResponse = waitForResult(timeoutMs = maxWaitTime) {
                     val root = accessibilityService.rootInActiveWindow ?: return@waitForResult null
