@@ -5,6 +5,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.view.HapticFeedbackConstants
 import android.widget.Button
 import android.widget.TextView
 import android.content.ComponentName
@@ -23,6 +24,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var btnEnableOverlay: Button
     private lateinit var btnStartService: Button
 
+    private var wasStartEnabled = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
@@ -34,10 +37,12 @@ class MainActivity : AppCompatActivity() {
         btnStartService = findViewById(R.id.btn_start_service)
 
         btnEnableAccessibility.setOnClickListener {
+            it.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         }
 
         btnEnableOverlay.setOnClickListener {
+            it.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                 val intent = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
                     Uri.parse("package:$packageName"))
@@ -46,6 +51,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         btnStartService.setOnClickListener {
+            it.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
             startFloatingService()
         }
     }
@@ -100,6 +106,23 @@ class MainActivity : AppCompatActivity() {
         } else {
             getString(R.string.desc_start_service_disabled)
         }
+
+        // Palette UX: Pulse animation when button becomes ready
+        if (canStart && !wasStartEnabled) {
+            btnStartService.animate()
+                .scaleX(1.1f)
+                .scaleY(1.1f)
+                .setDuration(200)
+                .withEndAction {
+                    btnStartService.animate()
+                        .scaleX(1.0f)
+                        .scaleY(1.0f)
+                        .setDuration(200)
+                        .start()
+                }
+                .start()
+        }
+        wasStartEnabled = canStart
     }
 
     private fun isAccessibilityServiceEnabled(): Boolean {
