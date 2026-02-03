@@ -39,3 +39,8 @@
 **Vulnerability:** `FloatingButtonService` created a system overlay (`TYPE_APPLICATION_OVERLAY`) without `filterTouchesWhenObscured = true`.
 **Learning:** System alert windows float above other apps. Without touch filtering, a malicious app can overlay a translucent or invisible view on top of the button to intercept touches or trick the user into clicking the button (Tapjacking).
 **Prevention:** Always enable `filterTouchesWhenObscured = true` for any interactive view added via `WindowManager` as an overlay.
+
+## 2024-10-27 - Unrestricted Accessibility Scope
+**Vulnerability:** The Accessibility Service was configured without `android:packageNames`, granting it access to all system events and windows.
+**Learning:** Default configurations often prioritize convenience (accessing everything) over security. Even if the code filters packages, the OS still exposes the service to all app data, increasing the attack surface.
+**Prevention:** Explicitly define `android:packageNames` in the `accessibility_service_config.xml` to limit the service's visibility to only the target applications.
