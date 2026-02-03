@@ -23,6 +23,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var btnEnableOverlay: Button
     private lateinit var btnStartService: Button
 
+    private var wasStartEnabled = false
+    private val pulseInterpolator = android.view.animation.OvershootInterpolator()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
@@ -34,10 +37,12 @@ class MainActivity : AppCompatActivity() {
         btnStartService = findViewById(R.id.btn_start_service)
 
         btnEnableAccessibility.setOnClickListener {
+            it.performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK)
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         }
 
         btnEnableOverlay.setOnClickListener {
+            it.performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                 val intent = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
                     Uri.parse("package:$packageName"))
@@ -46,6 +51,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         btnStartService.setOnClickListener {
+            it.performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK)
             startFloatingService()
         }
     }
@@ -94,6 +100,26 @@ class MainActivity : AppCompatActivity() {
         }
 
         val canStart = isAccessibilityEnabled && isOverlayEnabled
+
+        if (canStart && !wasStartEnabled) {
+            // Palette UX: Pulse animation and haptic feedback when becoming enabled
+            btnStartService.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+            btnStartService.animate()
+                .scaleX(1.1f)
+                .scaleY(1.1f)
+                .setDuration(200)
+                .setInterpolator(pulseInterpolator)
+                .withEndAction {
+                    btnStartService.animate()
+                        .scaleX(1.0f)
+                        .scaleY(1.0f)
+                        .setDuration(200)
+                        .start()
+                }
+                .start()
+        }
+        wasStartEnabled = canStart
+
         btnStartService.isEnabled = canStart
         btnStartService.contentDescription = if (canStart) {
             getString(R.string.desc_start_service)
