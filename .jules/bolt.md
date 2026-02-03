@@ -9,3 +9,7 @@
 ## 2024-05-25 - Polling vs Fixed Delay in Automation
 **Learning:** Replacing fixed `delay()` with polling (`waitForResult`) significantly improves automation speed. However, polling `rootInActiveWindow` requires strict `recycle()` calls inside the loop to avoid rapid memory exhaustion (O(N) allocations per second).
 **Action:** Prefer polling for UI state changes, but always ensure resource cleanup (recycle) happens in every iteration of the loop.
+
+## 2024-05-26 - Primitive Collections in Hot Loops
+**Learning:** Using `ArrayDeque<Int>` for DFS traversal involves `Integer` auto-boxing on every `push/pop`. In high-frequency polling loops (e.g., accessibility scraping), this creates significant GC pressure. A specialized `IntStack` (primitive array wrapper) eliminates this overhead.
+**Action:** Replace `Deque<Integer>` with primitive stack implementations when traversing deep trees in performance-critical loops.

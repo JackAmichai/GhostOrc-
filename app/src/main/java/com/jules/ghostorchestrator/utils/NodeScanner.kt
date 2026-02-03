@@ -117,7 +117,7 @@ object NodeScanner {
         root: AccessibilityNodeInfo?,
         predicate: (CharSequence) -> Boolean,
         nodeStack: ArrayDeque<AccessibilityNodeInfo> = ArrayDeque(),
-        indexStack: ArrayDeque<Int> = ArrayDeque()
+        indexStack: IntStack = IntStack()
     ): String? {
         if (root == null) return null
 
