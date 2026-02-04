@@ -25,3 +25,7 @@
 ## 2026-10-25 - Entry Animations for Overlays
 **Learning:** Overlay elements that appear instantly can feel jarring and intrusive, breaking the user's flow.
 **Action:** Use an `OvershootInterpolator` with a scale/alpha animation (pop-in) when adding overlays to `WindowManager` to make them feel like they are emerging naturally from the interface.
+
+## 2026-10-26 - Pulse on Ready Pattern
+**Learning:** When a primary action button becomes enabled due to external state changes (like returning from Settings), animating it (Pulse) significantly improves discoverability and signals readiness.
+**Action:** Detect state transitions (Disabled -> Enabled) in `onResume` or similar lifecycle methods and trigger a scale animation + haptic feedback on the primary action button.
