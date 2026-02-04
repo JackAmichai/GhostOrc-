@@ -56,9 +56,9 @@ class NodeScannerSecurityTest {
         `when`(passwordChild.childCount).thenReturn(0)
 
         // Act
-        val result = NodeScanner.findLastText(root) { text ->
+        val result = NodeScanner.findLastText(root, predicate = { text ->
             text.toString() == "Secret123"
-        }
+        })
 
         // Assert
         assertEquals(null, result)
@@ -143,5 +143,47 @@ class NodeScannerSecurityTest {
         assertEquals(passwordChild, result)
         // Should NOT be recycled if returned
         verify(passwordChild, never()).recycle()
+    }
+
+    @Test
+    fun scrapeAllText_handlesDeepRecursion() {
+        // Arrange
+        // Simulate a deep tree to verify iterative traversal prevents StackOverflow
+        // (and logic handles deep structures correctly)
+        val depth = 1000
+        val root = mock(AccessibilityNodeInfo::class.java)
+
+        `when`(root.text).thenReturn("Level 0")
+        `when`(root.childCount).thenReturn(1)
+
+        // Use a list to hold refs to mocks
+        val nodes = ArrayList<AccessibilityNodeInfo>(depth + 1)
+        nodes.add(root)
+
+        for (i in 1..depth) {
+            val child = mock(AccessibilityNodeInfo::class.java)
+            `when`(child.text).thenReturn("Level $i")
+            // Only the last node has 0 children
+            `when`(child.childCount).thenReturn(if (i == depth) 0 else 1)
+
+            // Link previous node's getChild(0) to this child
+            `when`(nodes[i-1].getChild(0)).thenReturn(child)
+
+            nodes.add(child)
+        }
+
+        // Act
+        val result = NodeScanner.scrapeAllText(root)
+
+        // Assert
+        assertEquals(depth + 1, result.size)
+        assertEquals("Level 0", result[0])
+        assertEquals("Level $depth", result[depth])
+
+        // Verify recycling of intermediate nodes (not root)
+        for (i in 1..depth) {
+            verify(nodes[i]).recycle()
+        }
+        verify(root, never()).recycle()
     }
 }

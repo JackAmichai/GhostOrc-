@@ -39,3 +39,8 @@
 **Vulnerability:** `FloatingButtonService` created a system overlay (`TYPE_APPLICATION_OVERLAY`) without `filterTouchesWhenObscured = true`.
 **Learning:** System alert windows float above other apps. Without touch filtering, a malicious app can overlay a translucent or invisible view on top of the button to intercept touches or trick the user into clicking the button (Tapjacking).
 **Prevention:** Always enable `filterTouchesWhenObscured = true` for any interactive view added via `WindowManager` as an overlay.
+
+## 2024-11-20 - DoS via Recursion in NodeScanner
+**Vulnerability:** `NodeScanner.scrapeAllText` used unbounded recursion to traverse the AccessibilityNodeInfo tree.
+**Learning:** Processing user-controlled or external data structures (like UI hierarchies) with recursive algorithms can lead to `StackOverflowError` if the input is deeply nested or cyclic, causing a Denial of Service (DoS) of the accessibility service.
+**Prevention:** Use iterative traversal (e.g., explicit stack) instead of recursion when processing potentially deep or unbounded trees.
