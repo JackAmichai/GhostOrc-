@@ -25,3 +25,7 @@
 ## 2026-10-25 - Entry Animations for Overlays
 **Learning:** Overlay elements that appear instantly can feel jarring and intrusive, breaking the user's flow.
 **Action:** Use an `OvershootInterpolator` with a scale/alpha animation (pop-in) when adding overlays to `WindowManager` to make them feel like they are emerging naturally from the interface.
+
+## 2026-10-26 - Pulsing Feedback for Long Operations
+**Learning:** For floating indicators that represent ongoing background processes (like "Thinking" or "Loading"), a static icon change is often missed. A continuous "Pulse" animation (scaling 1.0 -> 1.1) provides reassuring, heartbeat-like feedback that the system is alive.
+**Action:** Use `ObjectAnimator` with `REVERSE` repeat mode for these loops, as `ViewPropertyAnimator` is better suited for one-shot transitions and doesn't handle infinite repetition as cleanly.

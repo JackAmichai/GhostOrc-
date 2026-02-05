@@ -20,6 +20,8 @@ import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
 import android.content.res.ColorStateList
 import android.animation.ValueAnimator
+import android.animation.ObjectAnimator
+import android.animation.PropertyValuesHolder
 import android.view.animation.DecelerateInterpolator
 import android.view.animation.OvershootInterpolator
 import timber.log.Timber
@@ -32,6 +34,7 @@ class FloatingButtonService : Service() {
 
     private var windowManager: WindowManager? = null
     private var floatingButton: Button? = null
+    private var pulseAnimator: ObjectAnimator? = null
 
     override fun onBind(intent: Intent): IBinder? {
         return null
@@ -213,6 +216,7 @@ class FloatingButtonService : Service() {
 
     override fun onDestroy() {
         super.onDestroy()
+        stopPulseAnimation()
         if (floatingButton != null) {
             try {
                 windowManager?.removeView(floatingButton)
@@ -232,6 +236,7 @@ class FloatingButtonService : Service() {
             contentDescription = "Running Ghost Test..."
             announceForAccessibility("Running Ghost Test...")
         }
+        startPulseAnimation()
         triggerGhostTest()
     }
 
@@ -262,6 +267,7 @@ class FloatingButtonService : Service() {
             accessibilityService = service,
             onResult = null,
             onComplete = { success ->
+                stopPulseAnimation()
                 // UX: Show success/failure state briefly before resetting
                 floatingButton?.apply {
                     alpha = 1.0f
@@ -296,5 +302,30 @@ class FloatingButtonService : Service() {
             }
         )
         executor.executeGhostTest()
+    }
+
+    private fun startPulseAnimation() {
+        if (floatingButton == null) return
+        pulseAnimator = ObjectAnimator.ofPropertyValuesHolder(
+            floatingButton,
+            PropertyValuesHolder.ofFloat("scaleX", 1.1f),
+            PropertyValuesHolder.ofFloat("scaleY", 1.1f)
+        ).apply {
+            duration = 800
+            repeatCount = ObjectAnimator.INFINITE
+            repeatMode = ObjectAnimator.REVERSE
+            start()
+        }
+    }
+
+    private fun stopPulseAnimation() {
+        pulseAnimator?.cancel()
+        pulseAnimator = null
+        // Reset scale safely
+        floatingButton?.animate()
+            ?.scaleX(1f)
+            ?.scaleY(1f)
+            ?.setDuration(200)
+            ?.start()
     }
 }
