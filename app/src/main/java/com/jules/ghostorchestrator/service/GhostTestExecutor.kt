@@ -6,6 +6,7 @@ import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.Toast
 import com.jules.ghostorchestrator.registry.AIAppRegistry
 import com.jules.ghostorchestrator.utils.AutomationActions
+import com.jules.ghostorchestrator.utils.IntStack
 import com.jules.ghostorchestrator.utils.NodeScanner
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -102,7 +103,7 @@ class GhostTestExecutor(
 
                 // ⚡ Bolt Optimization: Reuse stacks for traversal to reduce allocation in polling loop
                 val nodeStack = java.util.ArrayDeque<AccessibilityNodeInfo>()
-                val indexStack = java.util.ArrayDeque<Int>()
+                val indexStack = IntStack()
 
                 val lastResponse = waitForResult(timeoutMs = maxWaitTime) {
                     val root = accessibilityService.rootInActiveWindow ?: return@waitForResult null
